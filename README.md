@@ -4,10 +4,10 @@ This repository is a multi-service workspace using npm workspaces.
 
 ### Available Apps
 
-- `@flowerex/bot` – Discord bot service (discord.js v14)
-- `@flowerex/api` – Express API for dashboards, moderation tooling, and integrations
-- `@flowerex/dashboard` – Next.js control center for moderation & live ops
-- `@flowerex/worker` – Schedule processor & automation bridge
+- `@floverex/bot` – Discord bot service (discord.js v14)
+- `@floverex/api` – Express API for dashboards, moderation tooling, and integrations
+- `@floverex/dashboard` – Next.js control center for moderation & live ops
+- `@floverex/worker` – Schedule processor & automation bridge
 
 ### Environment Keys (root `.env`)
 
