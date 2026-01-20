@@ -1,0 +1,74 @@
+{
+  "name": "flowerex-studios-bot",
+  "version": "1.0.0",
+  "description": "FlovereX Studios Bot",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:bot": "npm run dev --workspace @flowerex/bot",
+    "start:bot": "npm run start --workspace @flowerex/bot",
+    "deploy:bot": "npm run deploy --workspace @flowerex/bot",
+    "verify:bot": "npm run verify --workspace @flowerex/bot",
+    "dev:api": "npm run dev --workspace @flowerex/api",
+    "start:api": "npm run start --workspace @flowerex/api",
+    "dev:dashboard": "npm run dev --workspace @flowerex/dashboard",
+    "build:dashboard": "npm run build --workspace @flowerex/dashboard",
+    "start:dashboard": "npm run start --workspace @flowerex/dashboard",
+    "start:worker": "npm run start --workspace @flowerex/worker"
+  },
+  "engines": {
+    "node": ">=20.11.0",
+    "npm": ">=10.0.0"
+  },
+  "nodemonConfig": {
+    "watch": [
+      "src",
+      "config"
+    ],
+    "ext": "js,json",
+    "ignore": [
+      "src/**/*.test.js"
+    ],
+    "delay": "500",
+    "env": {
+      "NODE_ENV": "development"
+    },
+    "signal": "SIGTERM"
+  },
+  "keywords": [],
+  "author": "FlovereX Studios",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@discordjs/builders": "^1.8.2",
+    "axios": "^1.11.0",
+    "chalk": "^4.1.2",
+    "chart.js": "^4.4.9",
+    "connect-mongo": "^5.1.0",
+    "discord-akairo": "^8.1.0",
+    "discord-html-transcripts": "^3.2.0",
+    "discord.js": "^14.16.3",
+    "discordjs-button-pagination": "^3.0.1",
+    "dotenv": "^16.5.0",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-session": "^1.18.1",
+    "form-data": "^4.0.2",
+    "googleapis": "^144.0.0",
+    "moment-timezone": "^0.5.47",
+    "mongodb": "^6.16.0",
+    "mongoose": "^8.14.2",
+    "passport": "^0.7.0",
+    "passport-discord": "^0.1.4",
+    "release": "^6.3.1",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.1",
+    "concurrently": "^9.1.2",
+    "nodemon": "^3.1.9"
+  }
+}

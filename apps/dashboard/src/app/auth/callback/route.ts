@@ -1,0 +1,49 @@
+import { NextRequest, NextResponse } from "next/server";
+import { exchangeCodeForToken, fetchDiscordUser } from "@/lib/discord";
+import {
+  createSessionCookie,
+  destroySessionCookie,
+  signSession,
+} from "@/lib/session";
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
+  const code = searchParams.get("code");
+  const error = searchParams.get("error");
+
+  if (error) {
+    const response = NextResponse.redirect(
+      new URL("/auth/login?error=denied", request.url)
+    );
+    response.cookies.set(destroySessionCookie());
+    return response;
+  }
+
+  if (!code) {
+    return NextResponse.redirect(
+      new URL("/auth/login?error=missing_code", request.url)
+    );
+  }
+
+  try {
+    const tokenResponse = await exchangeCodeForToken(code);
+    const user = await fetchDiscordUser(tokenResponse.access_token);
+
+    const sessionToken = signSession({
+      userId: user.id,
+      username: user.global_name || user.username,
+      avatar: user.avatar,
+      accessToken: tokenResponse.access_token,
+      expiresAt: Date.now() + tokenResponse.expires_in * 1000,
+    });
+
+    const response = NextResponse.redirect(new URL("/moderation", request.url));
+    response.cookies.set(createSessionCookie(sessionToken));
+    return response;
+  } catch (err) {
+    console.error("OAuth callback failed", err);
+    return NextResponse.redirect(
+      new URL("/auth/login?error=oauth_failed", request.url)
+    );
+  }
+}

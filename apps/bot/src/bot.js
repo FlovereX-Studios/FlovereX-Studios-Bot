@@ -1,0 +1,90 @@
+require("dotenv").config();
+const {
+  Client,
+  Collection,
+  GatewayIntentBits,
+  Partials,
+} = require("discord.js");
+const { loadConfig } = require("@flowerex/shared-config");
+const { createLogger } = require("@flowerex/shared-logger");
+const { connectToDatabase } = require("@flowerex/shared-mongo");
+const fs = require("fs");
+const path = require("path");
+
+const config = loadConfig();
+const logger = createLogger("FlovereX Studios Bot");
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.DirectMessages,
+    GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.GuildMembers,
+  ],
+  partials: [Partials.Channel],
+});
+
+// Attach collections
+client.commands = new Collection();
+client.buttons = new Collection();
+client.selectMenus = new Collection();
+client.modals = new Collection();
+client.commandArray = [];
+client.logger = logger;
+client.config = config;
+
+module.exports = client;
+
+// ✅ Async boot logic
+(async () => {
+  // 1. Check .env for required vars
+  if (!config.discordToken) {
+    logger.error("Bot token missing in environment.");
+    process.exit(1);
+  }
+  if (!config.databaseUri) {
+    logger.error("MongoDB URI missing in environment.");
+    process.exit(1);
+  }
+
+  // 2. Load handlers (dynamically from /src/functions)
+  const functionFolders = fs.readdirSync(path.join(__dirname, "functions"));
+
+  for (const folder of functionFolders) {
+    const functionFiles = fs
+      .readdirSync(path.join(__dirname, "functions", folder))
+      .filter((file) => file.endsWith(".js"));
+
+    for (const file of functionFiles) {
+      require(`./functions/${folder}/${file}`)(client);
+    }
+  }
+
+  // 3. Connect to MongoDB
+  try {
+    await connectToDatabase(config.databaseUri);
+    logger.info("Connected to MongoDB");
+  } catch (err) {
+    logger.error({ err }, "MongoDB connection failed");
+    process.exit(1);
+  }
+
+  // 4. Load event listeners (e.g. interactionCreate, guildMemberAdd, etc.)
+  await client.handleEvents();
+
+  // 5. Login and ready logic
+  client.once("ready", async () => {
+    logger.info({ user: client.user.tag }, "Bot logged in");
+
+    // Load slash commands, components, etc.
+    await client.handleCommands();
+    await client.handleComponents();
+
+    logger.info("Bot is ready");
+  });
+
+  // 6. Log in to Discord
+  await client.login(config.discordToken);
+})();

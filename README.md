@@ -1,0 +1,139 @@
+## 💡 FlovereX Studios Bot Workspace
+
+This repository is a multi-service workspace using npm workspaces.
+
+### Available Apps
+
+- `@flowerex/bot` – Discord bot service (discord.js v14)
+- `@flowerex/api` – Express API for dashboards, moderation tooling, and integrations
+- `@flowerex/dashboard` – Next.js control center for moderation & live ops
+- `@flowerex/worker` – Schedule processor & automation bridge
+
+### Environment Keys (root `.env`)
+
+| Key                        | Description                                        |
+| -------------------------- | -------------------------------------------------- |
+| `DISCORD_TOKEN`            | Bot token for gateway/login                        |
+| `CLIENT_ID`                | Discord application client ID                      |
+| `DATABASE_URI`             | MongoDB connection string shared by services       |
+| `API_PORT`                 | Port for the API service (default `3001`)          |
+| `API_BASE_URL`             | External base URL for API (dashboard + bot use it) |
+| `API_SERVICE_TOKEN`        | Bearer token required by API routes                |
+| `DISCORD_REDIRECT_URI`     | OAuth callback URL for the dashboard               |
+| `DISCORD_CLIENT_SECRET`    | Discord OAuth client secret                        |
+| `DASHBOARD_SESSION_SECRET` | JWT signing secret for dashboard sessions          |
+| `ROBLOX_API_KEY`           | Roblox Messaging Service API key                   |
+| `ROBLOX_UNIVERSE_ID`       | Roblox universe ID targeted by automation          |
+| `ROBLOX_GROUP_ID`          | Roblox group ID for roster lookups                 |
+
+### Service Runners
+
+```
+npm run dev:bot            # Discord bot (watch mode)
+npm run start:bot          # Bot production start
+npm run dev:api            # API with nodemon
+npm run start:api          # API production start
+npm run dev:dashboard      # Next.js dashboard (localhost:3000)
+npm run build:dashboard    # Production build of dashboard
+npm run start:dashboard    # Start dashboard in production mode
+npm run start:worker       # Launch schedule/automation worker
+```
+
+All services expect the root `.env` file to be populated. The worker and API share the same Mongo connection via `@flowerex/shared-mongo`.
+
+### Common Commands
+
+```
+# Install (from repo root)
+npm install
+
+# Bot service
+npm run dev:bot
+npm run start:bot
+npm run deploy:bot
+
+# API service
+npm run dev:api
+npm run start:api
+```
+
+Environment variables live in `.env` at the repo root and are shared across services via the `@flowerex/shared-config` package. See the table above for required keys.
+
+### Shared Packages
+
+- `@flowerex/shared-config` – Joi-backed environment validation and normalized config object.
+- `@flowerex/shared-logger` – Pino logger factory with pretty output in development.
+- `@flowerex/shared-mongo` – Singleton MongoDB connection helper used by bot/API services.
+
+## 💡 FlovereX Studios Bot Command Management
+
+- **Slash commands are registered via `npm run deploy:bot` only.**
+- Never register slash commands in runtime code (`src/bot.js`, handlers, etc).
+- Always restart the bot after deploying commands to Discord.
+- Keep secrets in `.env` — never commit tokens!
+
+### 🚀 Updating Slash Commands
+
+1. Edit or add command files in `apps/bot/src/commands/`
+2. Run:
+
+   ```bash
+   npm run deploy:bot
+   ```
+
+3. Restart the bot with:
+
+   ```bash
+   npm run dev:bot
+   ```
+
+   or
+
+   ```bash
+   npm run start:bot
+   ```
+
+_Contribute cleanly, deploy safely, and keep FlovereX Studios Bot scalable!_
+
+---
+
+## 🧑‍💻 Contributor Checklist
+
+- Never add REST deploy logic to bot runtime or handlers
+- Place new slash commands in `apps/bot/src/commands/` (organized by folder as needed)
+- Use `.env` for secrets (`DISCORD_TOKEN`, etc)
+- Run `npm run deploy:bot` after changing command files
+- Restart bot after deploying commands
+- Commit only code, **never** `.env` or `node_modules/`
+- Test new/updated commands in Discord after deployment
+
+---
+
+## ❓ Frequently Asked Questions
+
+**Q: Why do we use `npm run deploy:bot` instead of registering commands at startup?**
+A: This prevents duplicate commands, accidental API spam, and keeps the bot startup fast and reliable. Registering only on command change is best practice for production bots.
+
+**Q: What if I get duplicate commands?**
+A: Clear all commands globally using the deploy script (it wipes then registers). Wait up to 1 hour for Discord to sync.
+
+**Q: How do I add a new slash command?**
+A: Add a new JS file to `apps/bot/src/commands/`, run `npm run deploy:bot`, restart the bot.
+
+**Q: I changed command logic but not the command’s signature—do I need to redeploy?**
+A: No! Only redeploy when the command’s name, description, or options (the slash command “shape”) changes. Logic-only updates just need a bot restart.
+
+**Q: What about prefix (`?`) commands?**
+A: Prefix commands are handled at runtime and don’t need to be registered with Discord.
+
+---
+
+## 🛡️ Security Tips
+
+- Keep your `.env` file out of git
+- Use a bot token with the minimum scopes needed
+- Rotate tokens if you suspect compromise
+
+```
+
+```

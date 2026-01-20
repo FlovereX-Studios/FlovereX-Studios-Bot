@@ -1,0 +1,20 @@
+{
+  "name": "@flowerex/bot",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/bot.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node start.js",
+    "dev": "nodemon src/bot.js",
+    "deploy": "node deploy-commands.js",
+    "verify": "node validate-commands.js"
+  },
+  "dependencies": {
+    "axios": "^1.11.0",
+    "@flowerex/shared-config": "*",
+    "@flowerex/shared-logger": "*",
+    "@flowerex/shared-mongo": "*",
+    "@flowerex/data-models": "*"
+  }
+}

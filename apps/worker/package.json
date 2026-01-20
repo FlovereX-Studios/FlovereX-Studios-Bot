@@ -1,0 +1,19 @@
+{
+  "name": "@flowerex/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@flowerex/shared-config": "*",
+    "@flowerex/shared-logger": "*",
+    "@flowerex/shared-mongo": "*",
+    "@flowerex/data-models": "*",
+    "@flowerex/roblox-bridge": "*",
+    "cron-parser": "^4.9.0",
+    "node-cron": "^3.0.3"
+  }
+}

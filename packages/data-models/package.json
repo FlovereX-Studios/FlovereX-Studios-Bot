@@ -1,0 +1,10 @@
+{
+  "name": "@flowerex/data-models",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "src/index.js",
+  "dependencies": {
+    "mongoose": "^8.14.2"
+  }
+}
