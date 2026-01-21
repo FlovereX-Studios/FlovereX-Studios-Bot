@@ -1,3 +1,18 @@
+## ⚠️ LICENSE & TRANSPARENCY NOTICE
+
+This repository is PUBLIC for TRANSPARENCY and SECURITY AUDITING PURPOSES ONLY.
+
+To ensure users that their data is safe and that no malicious code is present, the source code is visible. However, this code is NOT Open Source.
+
+Copyright (c) 2026 FlovereX Studios. All Rights Reserved.
+
+You are strictly prohibited from:
+
+Copying or redistributing this code.
+Using this code in your own projects (private or commercial).
+Modifying this code and claiming it as your own.
+Permission to use this software is granted only to specific clients under a written contract. To purchase a license or host this bot, contact FlovereX Studios.
+
 ## 💡 FlovereX Studios Bot Workspace
 
 This repository is a multi-service workspace using npm workspaces.
@@ -57,13 +72,13 @@ npm run dev:api
 npm run start:api
 ```
 
-Environment variables live in `.env` at the repo root and are shared across services via the `@flowerex/shared-config` package. See the table above for required keys.
+Environment variables live in `.env` at the repo root and are shared across services via the `@floverex/shared-config` package. See the table above for required keys.
 
 ### Shared Packages
 
-- `@flowerex/shared-config` – Joi-backed environment validation and normalized config object.
-- `@flowerex/shared-logger` – Pino logger factory with pretty output in development.
-- `@flowerex/shared-mongo` – Singleton MongoDB connection helper used by bot/API services.
+- `@floverex/shared-config` – Joi-backed environment validation and normalized config object.
+- `@floverex/shared-logger` – Pino logger factory with pretty output in development.
+- `@floverex/shared-mongo` – Singleton MongoDB connection helper used by bot/API services.
 
 ## 💡 FlovereX Studios Bot Command Management
 
@@ -135,5 +150,5 @@ A: Prefix commands are handled at runtime and don’t need to be registered with
 - Rotate tokens if you suspect compromise
 
 ```
-
+Contribute cleanly, deploy safely, and keep FlovereX Studios Bot scalable!
 ```
