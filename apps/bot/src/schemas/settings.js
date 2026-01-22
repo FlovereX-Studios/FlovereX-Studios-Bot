@@ -25,6 +25,9 @@ const settingsSchema = new Schema({
   // auto-assign roles when a user joins
   autoRoles: { type: [String], default: [] },
 
+  // verified role: assigned to users after successful Roblox verification
+  verifiedRoleId: { type: String, default: null },
+
   // welcome message configuration
   welcomeEnabled: { type: Boolean, default: true },
   welcomeChannel: { type: String, default: null },

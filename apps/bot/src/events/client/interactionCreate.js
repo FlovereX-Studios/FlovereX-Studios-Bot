@@ -399,6 +399,14 @@ module.exports = {
               return updateSettingsPanel(interaction, settings);
             }
           }
+
+          if (interaction.isRoleSelectMenu()) {
+            if (id === "set_verifiedRole") {
+              settings.verifiedRoleId = interaction.values[0];
+              await settings.save();
+              return updateSettingsPanel(interaction, settings);
+            }
+          }
         }
       }
 

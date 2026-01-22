@@ -18,6 +18,7 @@ const {
   ButtonBuilder,
   ButtonStyle,
   ChannelSelectMenuBuilder,
+  RoleSelectMenuBuilder,
   ChannelType,
 } = require("discord.js");
 const Settings = require("../../schemas/settings");
@@ -55,6 +56,13 @@ function mainPanelEmbed(settings) {
       {
         name: "Auto-Roles",
         value: `Auto-assigned roles when users join:\n${autoRolesList}`,
+        inline: false,
+      },
+      {
+        name: "Verified Role",
+        value: `Auto-assigned after Roblox verification: ${
+          settings.verifiedRoleId ? `<@&${settings.verifiedRoleId}>` : "❌ Not set"
+        }`,
         inline: false,
       },
       {
@@ -103,6 +111,14 @@ function mainPanelComponents(settings) {
       .setMaxValues(1),
   );
 
+  const verifiedRoleSelect = new ActionRowBuilder().addComponents(
+    new RoleSelectMenuBuilder()
+      .setCustomId("set_verifiedRole")
+      .setPlaceholder("Select role to assign after verification")
+      .setMinValues(1)
+      .setMaxValues(1),
+  );
+
   // Action buttons (1 row)
   const actionRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -132,7 +148,7 @@ function mainPanelComponents(settings) {
   );
 
   // Combine all rows, ensuring we never exceed 5
-  const rows = [toggleRow, logChannelSelect];
+  const rows = [toggleRow, logChannelSelect, verifiedRoleSelect];
 
   if (settings.welcomeEnabled) {
     rows.push(welcomeChannelSelect);

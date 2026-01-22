@@ -1,0 +1,94 @@
+// floverexstudiosdiscordbot
+// 
+// Copyright 2026 FlovereX Studios All Right Reserved
+// 
+// You are strictly prohibited from:
+// 
+// Copying or redistributing this code.
+// Using this code in your own projects (private or commercial).
+// Modifying this code and claiming it as your own.
+// Permission to use this software is granted only to specific clients under a written contract.
+// 
+// To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
+
+const { VerificationToken } = require("@floverex/data-models");
+const Settings = require("../schemas/settings");
+const { createLogger } = require("@floverex/shared-logger");
+
+const logger = createLogger("Verification Role Assignment");
+
+/**
+ * Automatically assign verified role to users who just completed OAuth verification
+ * Runs as a background check every minute
+ * 
+ * Flow:
+ * 1. Find VerificationTokens marked as verified but not yet role-assigned
+ * 2. Get guild settings to find verifiedRoleId
+ * 3. Fetch user from Discord and assign role
+ * 4. Mark token as roleAssigned to prevent duplicate assignments
+ */
+async function checkAndAssignVerificationRoles(client) {
+  try {
+    // Find verified tokens that haven't had roles assigned yet
+    const unprocessedTokens = await VerificationToken.find({
+      verified: true,
+      roleAssigned: { $ne: true },
+    });
+
+    if (unprocessedTokens.length === 0) {
+      return; // Nothing to do
+    }
+
+    logger.info(`Found ${unprocessedTokens.length} users to assign verified role`);
+
+    for (const token of unprocessedTokens) {
+      try {
+        const { guildId, discordUserId, robloxUsername } = token;
+
+        // Get guild settings to find verified role
+        const settings = await Settings.findOne({ guildId });
+        
+        if (!settings?.verifiedRoleId) {
+          logger.debug(
+            { guildId },
+            "No verified role configured, skipping role assignment"
+          );
+          // Still mark as processed so we don't keep trying
+          await VerificationToken.updateOne(
+            { _id: token._id },
+            { roleAssigned: true }
+          );
+          continue;
+        }
+
+        // Fetch guild and member
+        const guild = await client.guilds.fetch(guildId);
+        const member = await guild.members.fetch(discordUserId);
+
+        // Assign verified role
+        await member.roles.add(settings.verifiedRoleId);
+
+        logger.info(
+          { discordUserId, robloxUsername, guildId, roleId: settings.verifiedRoleId },
+          "Assigned verified role to user"
+        );
+
+        // Mark token as processed
+        await VerificationToken.updateOne(
+          { _id: token._id },
+          { roleAssigned: true }
+        );
+      } catch (error) {
+        logger.error(
+          { error, tokenId: token._id },
+          "Failed to assign role to verified user"
+        );
+        // Continue with next token instead of crashing
+      }
+    }
+  } catch (error) {
+    logger.error({ error }, "Error in verification role assignment check");
+  }
+}
+
+module.exports = { checkAndAssignVerificationRoles };

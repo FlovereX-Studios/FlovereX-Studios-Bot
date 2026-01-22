@@ -12,6 +12,7 @@
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const { ActivityType } = require("discord.js");
+const { checkAndAssignVerificationRoles } = require("../../utils/verificationRoleAssignment");
 
 module.exports = {
   name: "ready",
@@ -21,10 +22,20 @@ module.exports = {
       `Ready!! ${client.user.tag} is logged in and ready for action!`,
     );
 
-    // your presence
+    // Set presence
     client.user.setPresence({
       activities: [{ name: "Playing Valorant", type: ActivityType.Playing }],
       status: "dnd",
     });
+
+    // Start background task to assign verified roles (runs every minute)
+    setInterval(() => {
+      checkAndAssignVerificationRoles(client).catch((error) => {
+        console.error("Error in verification role assignment:", error);
+      });
+    }, 60000); // Every 60 seconds
+
+    // Run once immediately on startup
+    await checkAndAssignVerificationRoles(client);
   },
 };

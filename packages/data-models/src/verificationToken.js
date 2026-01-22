@@ -23,6 +23,7 @@ const VerificationTokenSchema = new mongoose.Schema(
     robloxUsername: { type: String },
     verified: { type: Boolean, default: false },
     verifiedAt: { type: Date },
+    roleAssigned: { type: Boolean, default: false }, // Track if verified role was assigned
     expiresAt: { type: Date, default: () => new Date(Date.now() + 15 * 60 * 1000) }, // 15 min expiry
     createdAt: { type: Date, default: Date.now },
   },

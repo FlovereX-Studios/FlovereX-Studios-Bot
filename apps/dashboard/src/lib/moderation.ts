@@ -32,6 +32,10 @@ export async function fetchModerationCases(
     guildId?: string;
     limit?: number;
     status?: string;
+    action?: string;
+    targetUserId?: string;
+    startDate?: string;
+    endDate?: string;
   } = {}
 ) {
   try {

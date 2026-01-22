@@ -20,12 +20,26 @@ const logger = createLogger("FlovereX API - Moderation");
 
 router.get("/cases", async (req, res, next) => {
   try {
-    const { guildId, targetUserId, limit = 25, status } = req.query;
+    const { guildId, targetUserId, limit = 25, status, action, startDate, endDate } = req.query;
 
     const query = {};
     if (guildId) query.guildId = guildId;
     if (targetUserId) query.targetUserId = targetUserId;
     if (status) query.status = status;
+    
+    // Filter by action type (ban, kick, timeout, warn, strike)
+    if (action) query.action = action;
+
+    // Filter by date range if provided
+    if (startDate || endDate) {
+      query.createdAt = {};
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        query.createdAt.$lte = new Date(endDate);
+      }
+    }
 
     const cases = await ModerationCase.find(query)
       .sort({ createdAt: -1 })
