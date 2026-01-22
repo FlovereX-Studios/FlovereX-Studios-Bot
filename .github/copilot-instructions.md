@@ -10,7 +10,7 @@ This is a **monorepo Discord bot platform** with a multi-service architecture:
 - **Worker** (`apps/worker/`) – Node.js scheduler for cron-based event automation and Roblox integration
 - **Shared Packages** (`packages/`) – Centralized config, logging, MongoDB connection, data models, Roblox bridge
 
-All services read from a single root `.env` file and connect to the same MongoDB instance via `@floverex/shared-mongo`.
+All services read from a single root `.env` file and connect to the same MongoDB instance via `@floverex/shared-mongo`. **Node.js ≥20.11.0 & npm ≥10.0.0 required** (see `package.json` engines field).
 
 ## Critical Workflows
 
@@ -18,7 +18,7 @@ All services read from a single root `.env` file and connect to the same MongoDB
 
 ```bash
 # From repo root - each service runs in isolation
-npm run dev:bot          # Discord bot (watch mode)
+npm run dev:bot          # Discord bot (watch mode, nodemon)
 npm run dev:api          # API with nodemon (port 3001 default)
 npm run dev:dashboard    # Next.js dashboard (localhost:3000)
 npm run start:worker     # Scheduler/automation service
@@ -27,20 +27,26 @@ npm run start:worker     # Scheduler/automation service
 ### Command Deployment
 
 ```bash
-npm run deploy:bot       # Registers slash commands to Discord (edit & run deploy-commands.js)
-npm run verify:bot       # Validates command structure
+npm run deploy:bot       # Registers slash commands to Discord (reads from deploy-commands.js)
+npm run verify:bot       # Validates command structure against Discord builder rules
 ```
+
+After editing bot commands, always run `npm run deploy:bot` to register changes in Discord.
 
 ### Key Environment Variables
 
 All services require `.env` at repo root:
 
 - `DISCORD_TOKEN`, `CLIENT_ID` – Bot authentication
-- `DATABASE_URI` – Shared MongoDB connection
-- `API_SERVICE_TOKEN` – Bearer token for API auth (required in production)
-- `API_BASE_URL` – External API URL (dashboard uses this to call API)
-- `DASHBOARD_SESSION_SECRET` – JWT secret for session cookies
+- `DATABASE_URI` – Shared MongoDB connection string
+- `API_SERVICE_TOKEN` – Bearer token for API auth (required in production, optional in dev)
+- `API_BASE_URL` – External API URL for dashboard and bot callbacks
+- `API_PORT` – API server port (default: 3001)
+- `DASHBOARD_SESSION_SECRET` – JWT secret for dashboard session cookies
+- `DISCORD_REDIRECT_URI`, `DISCORD_CLIENT_SECRET` – OAuth flow for dashboard
 - `ROBLOX_API_KEY`, `ROBLOX_UNIVERSE_ID`, `ROBLOX_GROUP_ID` – Roblox integration
+
+**Dev tip:** Missing config keys throw errors at boot via Joi validation in `@floverex/shared-config`.
 
 ## Project Patterns & Conventions
 
@@ -54,19 +60,24 @@ module.exports = {
     .setName("ban")
     .setDescription("Bans the member provided.")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-    .addUserOption((option) => option.setName("target").setRequired(true)),
+    .addUserOption((option) =>
+      option.setName("target").setDescription("...").setRequired(true)
+    ),
 
   async execute(interaction) {
-    // Always check permissions inside execute, not just in builder
-    if (
-      !interaction.member.permissions.has(PermissionFlagsBits.Administrator)
-    ) {
+    // Always re-check permissions in execute() even if set in builder
+    if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
       return interaction.reply({
         content: "❌ No permission",
         ephemeral: true,
       });
     }
-    // Execute command logic
+    
+    // Use createModerationCase() to log moderation actions to API
+    await createModerationCase(interaction, "ban", { 
+      targetUserId: user.id, 
+      reason 
+    });
   },
 };
 ```
@@ -74,44 +85,42 @@ module.exports = {
 **Key patterns:**
 
 - Commands organized by category: `commands/moderation/`, `commands/tools/`, `commands/community/`
-- Always check permissions in `execute()` even if set in builder
-- Use `ephemeral: true` for admin feedback, public for user-facing responses
-- Moderation commands use `createModerationCase()` utility to log actions
+- Re-check all permissions in `execute()` (builder limits are UI hints only)
+- Use `ephemeral: true` for admin feedback, omit for public user-facing responses
+- Moderation commands **always** call `createModerationCase()` via `apps/bot/src/utils/moderationCases.js`
+- Commands are registered dynamically via `deploy-commands.js` (recursively scans category folders)
 
 ### 2. Event Handlers
 
 Events loaded dynamically from `src/events/client/` and `src/events/mongo/`. Each file exports a single event handler.
 
-- `interactionCreate.js` – Central routing for slash commands, buttons, modals, select menus
-- `messageCreate.js` – Message-based listeners (automod, auto-responses)
+- `interactionCreate.js` – **Central dispatcher** for slash commands, buttons, modals, select menus (all button/menu IDs routed here)
+- `messageCreate.js` – Message-based listeners (automod, auto-responses, non-slash features)
 - `guildMemberAdd.js` – Auto-role assignment, welcome messages
-- Database events (connected, disconnected, err) in `src/events/mongo/`
+- `ready.js` – Bot startup initialization
+- Database events in `src/events/mongo/` (connected, disconnected, err)
+
+**Pattern:** The `interactionCreate` event is the hub—all modal/button/select interactions route through it based on customId matching.
 
 ### 3. MongoDB Schemas & Data Models
 
-**Schemas** defined in `apps/bot/src/schemas/` (e.g., `guild.js`, `StrikeSchema.js`). Data models centralized in `packages/data-models/src/`:
+**Schemas** defined in `apps/bot/src/schemas/` (e.g., `guild.js`, `StrikeSchema.js`). Shared **data models** centralized in `packages/data-models/src/`:
 
-```javascript
-// Example: Strike schema
-{
-  guildId: String,
-  userId: String,
-  reason: String,
-  issuedBy: String,
-  caseId: String,
-  timestamp: Date (default: now)
-}
-```
+- `moderationCase.js` – Moderation action history (guildId, userId, action, reason, timestamps)
+- `levelProfile.js` – User XP/leveling state
+- `eventSchedule.js` – Cron-based automation triggers
+- `staffRole.js` – Bot-managed role permissions
 
 **Patterns:**
 
-- Always add indexes for frequently queried fields (e.g., `guildId + userId + timestamp`)
-- Use `lean()` in API queries for performance (read-only)
-- Use `.sort({ createdAt: -1 }).limit()` for pagination in API routes
+- Add indexes for high-frequency queries (e.g., `guildId + userId + timestamp`)
+- Use `.lean()` in read-only API queries for performance
+- Use `.sort({ createdAt: -1 }).limit(N)` for pagination in routes
+- Always validate objectId before querying; use `.findById()` when guildId/userId are the lookup
 
 ### 4. API Route & Middleware Pattern
 
-Routes in `apps/api/src/routes/`. Example: `moderation.js`:
+Routes in `apps/api/src/routes/`. Pattern:
 
 ```javascript
 router.get("/cases", async (req, res, next) => {
@@ -119,31 +128,34 @@ router.get("/cases", async (req, res, next) => {
     const { guildId, targetUserId, limit = 25, status } = req.query;
     const query = {};
     if (guildId) query.guildId = guildId;
-    // Query with lean() for read-only
+    
     const cases = await ModerationCase.find(query)
       .sort({ createdAt: -1 })
       .limit(Number(limit))
-      .lean();
+      .lean();  // Read-only, faster
+    
     res.json({ data: cases });
   } catch (error) {
-    next(error); // Pass to error middleware
+    next(error);  // Passes to error middleware for consistent responses
   }
 });
 ```
 
 **Auth middleware** (`apps/api/src/middleware/auth.js`):
 
-- All `/api/*` routes require Bearer token in `Authorization` header
-- Development mode allows missing token if `NODE_ENV === "development"`
-- Set `allowMissingToken: true` in dev to bypass auth
+- All `/api/*` routes require `Authorization: Bearer <token>` header
+- Token validation uses timing-attack-safe comparison
+- Dev mode (`NODE_ENV === "development"`) can set `allowMissingToken: true` to skip auth
+
+**Key pattern:** Bot syncs moderation cases to API via `createModerationCase()` helper in `moderationCases.js` (sends POST to `/api/moderation/cases` with bearer token).
 
 ### 5. Dashboard-API Integration
 
-Dashboard (`apps/dashboard/src/lib/api.ts`) auto-adds Bearer token to all requests:
+Dashboard (`apps/dashboard/src/lib/api.ts`) wraps all API calls with axios interceptor:
 
 ```typescript
 api.interceptors.request.use((request) => {
-  const token = config.apiServiceToken || process.env.API_SERVICE_TOKEN;
+  const token = process.env.API_SERVICE_TOKEN;
   if (token) {
     const headers = (request.headers ?? {}) as AxiosRequestHeaders;
     headers.authorization = `Bearer ${token}`;
@@ -152,7 +164,11 @@ api.interceptors.request.use((request) => {
 });
 ```
 
-**Key pattern:** Dashboard always calls API **before** fetching data from MongoDB directly. API is the single source of truth for audit/business logic.
+**Critical pattern:** Dashboard ALWAYS calls API before reading MongoDB directly. **API is the single source of truth** for audit, business logic, and permissions.
+
+- Dashboard auth uses Discord OAuth via `@floverex/discord` lib
+- Session cookies signed with `DASHBOARD_SESSION_SECRET`
+- Dashboard uses `.env.local` OR inherits `.env` from root
 
 ### 6. Worker Scheduler
 
@@ -170,44 +186,69 @@ if (schedule.repeat?.cron) {
 }
 ```
 
-**Used for:** Roblox messaging, scheduled announcements, automation triggers.
+**Used for:** Roblox messaging, scheduled announcements, repeating event triggers.
 
 ### 7. Shared Config & Logging
 
-All services import from `@floverex/shared-config` and `@floverex/shared-logger`:
+All services import from centralized packages:
 
 ```javascript
 const { loadConfig } = require("@floverex/shared-config");
 const { createLogger } = require("@floverex/shared-logger");
 
-const config = loadConfig(); // Validates .env with Joi
+const config = loadConfig();  // Validates .env with Joi; errors at boot if missing keys
 const logger = createLogger("Service Name");
-logger.info({ key: "value" }, "Message");
-logger.error({ err }, "Error message");
+logger.info({ context }, "message");
+logger.error({ err }, "error message");
 ```
 
-Config uses **Joi validation** – missing required keys throw errors at boot, preventing silent failures.
+**Pattern:** Config validation is strict—missing required env vars exit(1) at startup, preventing silent failures in production.
 
 ## Integration Points & External Dependencies
 
-- **Discord.js** – Slash commands, buttons, select menus, modals via `interactionCreate` event
-- **MongoDB/Mongoose** – Persistent data (moderation cases, user profiles, guild settings)
-- **Discord OAuth** – Dashboard login flow (handled via `@floverex/discord` in lib)
-- **Roblox Messaging Service** – Worker sends events to Roblox game via API key (Roblox bridge in `packages/roblox-bridge/`)
-- **Express/CORS** – API must allow dashboard cross-origin requests
-- **Next.js TypeScript** – Dashboard uses `.env.local` OR reads from shared config
+- **Discord.js v14** – Slash commands, buttons, select menus, modals via `interactionCreate` event
+- **MongoDB/Mongoose** – Persistent data (moderation cases, user profiles, guild settings, schedules)
+- **Discord OAuth** – Dashboard login (handled via `@floverex/discord` in lib)
+- **Roblox Messaging Service** – Worker sends events to Roblox game via API key (`packages/roblox-bridge/`)
+- **Express** – API server with CORS enabled for dashboard cross-origin requests
+- **Next.js TypeScript** – Dashboard frontend (static export recommended for production)
+- **Axios** – HTTP client for inter-service communication (bot → API, dashboard → API)
 
 ## Testing & Deployment
 
-- Bot commands validated with `npm run verify:bot` before deploying
-- API tests in `apps/api/tests/` use `supertest`
-- Deployment requires all env vars set; services will exit(1) if critical keys missing
-- Dashboard builds with `npm run build:dashboard` (static export recommended for production)
+- **Bot commands**: Validate with `npm run verify:bot` before `deploy:bot`
+- **API tests**: Located in `apps/api/tests/` using `supertest` framework
+- **Dashboard**: Build with `npm run build:dashboard`, then `npm run start:dashboard` in prod
+- **Config validation**: All services exit(1) if required env vars are missing (Joi validation)
+- **MongoDB**: Services fail to boot if connection fails (5 second timeout)
 
 ## Common Gotchas
 
-1. **Bot won't respond**: Check `GatewayIntentBits` in `bot.js` – ensure `MessageContent` intent is enabled for message-based features
-2. **Commands not appearing**: Run `npm run deploy:bot` after editing commands
-3. **Dashboard can't reach API**: Verify `API_BASE_URL` is correct and API service is running on configured port
-4. **MongoDB connection fails**: Check `DATABASE_URI` is valid and network allows connection
-5. **Permission errors in moderation**: Always check user roles vs bot role hierarchy; bot can only manage roles below its own
+1. **Bot won't respond to commands or interactions:**
+   - Check `GatewayIntentBits` in `bot.js` – ensure `MessageContent`, `GuildMessages`, `DirectMessages` intents are enabled
+   - Run `npm run deploy:bot` after editing commands
+   - Verify `DISCORD_TOKEN` is valid and bot is in the test guild
+
+2. **Commands not appearing in Discord:**
+   - Run `npm run deploy:bot` (does NOT run automatically on code changes)
+   - Check the deploy script output in console for registration errors
+
+3. **Dashboard can't reach API / 401 errors:**
+   - Verify `API_BASE_URL` env var is correct and accessible from dashboard
+   - Ensure API service is running (`npm run dev:api` or `npm run start:api`)
+   - Confirm `API_SERVICE_TOKEN` is set and matches on both sides
+
+4. **MongoDB connection fails:**
+   - Verify `DATABASE_URI` is a valid MongoDB connection string
+   - Check network allows database access (firewall, VPN, Atlas IP whitelist)
+   - Services exit(1) if connection fails after 5-second timeout
+
+5. **Permission errors in moderation commands:**
+   - Bot can only manage members below its own role in hierarchy
+   - Always check `interaction.member.permissions.has()` AND bot's role position
+   - Use `guild.members.me.roles.highest.position` to check bot's limit
+
+6. **Moderation cases not syncing to API:**
+   - Check `API_BASE_URL` is set and API is running
+   - Verify `API_SERVICE_TOKEN` is valid (or development mode allows missing token)
+   - Look for 5-second timeout on POST to `/api/moderation/cases` in bot logs
