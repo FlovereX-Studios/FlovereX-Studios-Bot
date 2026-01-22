@@ -17,27 +17,32 @@ export function ModerationPageClient() {
   const [userIdFilter, setUserIdFilter] = useState("");
 
   useEffect(() => {
-    const loadCases = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await fetchModerationCases({
-          limit: 100,
-          action: actionFilter || undefined,
-          status: statusFilter || undefined,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
-          targetUserId: userIdFilter || undefined,
-        });
-        setCases(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load cases");
-      } finally {
-        setLoading(false);
-      }
-    };
+    // Debounce filter changes to prevent excessive API calls (500ms delay)
+    const debounceTimer = setTimeout(() => {
+      const loadCases = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+          const data = await fetchModerationCases({
+            limit: 100,
+            action: actionFilter || undefined,
+            status: statusFilter || undefined,
+            startDate: startDate || undefined,
+            endDate: endDate || undefined,
+            targetUserId: userIdFilter || undefined,
+          });
+          setCases(data);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Failed to load cases");
+        } finally {
+          setLoading(false);
+        }
+      };
 
-    loadCases();
+      loadCases();
+    }, 500);
+
+    return () => clearTimeout(debounceTimer);
   }, [actionFilter, statusFilter, startDate, endDate, userIdFilter]);
 
   const handleReset = () => {

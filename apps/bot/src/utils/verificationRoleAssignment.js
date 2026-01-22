@@ -62,18 +62,37 @@ async function checkAndAssignVerificationRoles(client) {
         }
 
         // Fetch guild and member
-        const guild = await client.guilds.fetch(guildId);
-        const member = await guild.members.fetch(discordUserId);
+        let guild;
+        let member;
+        try {
+          guild = await client.guilds.fetch(guildId);
+          member = await guild.members.fetch(discordUserId);
+        } catch (fetchError) {
+          logger.warn(
+            { error: fetchError, guildId, discordUserId },
+            "Could not fetch guild or member, will retry on next check"
+          );
+          // Don't mark as processed - retry next cycle
+          continue;
+        }
 
         // Assign verified role
-        await member.roles.add(settings.verifiedRoleId);
+        try {
+          await member.roles.add(settings.verifiedRoleId);
+          logger.info(
+            { discordUserId, robloxUsername, guildId, roleId: settings.verifiedRoleId },
+            "Assigned verified role to user"
+          );
+        } catch (roleError) {
+          logger.error(
+            { error: roleError, discordUserId, roleId: settings.verifiedRoleId },
+            "Failed to assign role to member, will retry"
+          );
+          // Don't mark as processed - retry next cycle
+          continue;
+        }
 
-        logger.info(
-          { discordUserId, robloxUsername, guildId, roleId: settings.verifiedRoleId },
-          "Assigned verified role to user"
-        );
-
-        // Mark token as processed
+        // Mark token as processed only after successful role assignment
         await VerificationToken.updateOne(
           { _id: token._id },
           { roleAssigned: true }
