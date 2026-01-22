@@ -10,10 +10,19 @@ const logger = createLogger("FlovereX API - Levels");
 router.get("/profiles/:guildId", async (req, res, next) => {
   try {
     const { guildId } = req.params;
-    const { limit = 50, skip = 0, sortBy = "level" } = req.query;
+    let { limit = 50, skip = 0, sortBy = "level" } = req.query;
 
-    if (!guildId) {
+    if (!guildId || typeof guildId !== "string") {
       return res.status(400).json({ error: "guildId is required" });
+    }
+
+    // Validate and sanitize numeric inputs
+    limit = Math.min(Math.max(parseInt(limit) || 50, 1), 200); // Max 200 results
+    skip = Math.max(parseInt(skip) || 0, 0);
+
+    // Validate sortBy parameter to prevent injection
+    if (!"level|totalxp".includes(sortBy)) {
+      sortBy = "level";
     }
 
     // Build sort query
@@ -50,8 +59,20 @@ router.get("/profiles/:guildId/:userId", async (req, res, next) => {
   try {
     const { guildId, userId } = req.params;
 
-    if (!guildId || !userId) {
+    if (
+      !guildId ||
+      !userId ||
+      typeof guildId !== "string" ||
+      typeof userId !== "string"
+    ) {
       return res.status(400).json({ error: "guildId and userId are required" });
+    }
+
+    // Validate ID format (Discord IDs are numeric strings)
+    if (!guildId.match(/^\d+$/) || !userId.match(/^\d+$/)) {
+      return res
+        .status(400)
+        .json({ error: "Invalid guildId or userId format" });
     }
 
     const profile = await LevelProfile.findOne({ guildId, userId }).lean();
@@ -87,8 +108,13 @@ router.get("/settings/:guildId", async (req, res, next) => {
   try {
     const { guildId } = req.params;
 
-    if (!guildId) {
+    if (!guildId || typeof guildId !== "string") {
       return res.status(400).json({ error: "guildId is required" });
+    }
+
+    // Validate guildId is numeric (Discord format)
+    if (!guildId.match(/^\d+$/)) {
+      return res.status(400).json({ error: "Invalid guildId format" });
     }
 
     let settings = await LevelSettings.findOne({ guildId }).lean();

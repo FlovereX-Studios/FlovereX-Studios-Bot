@@ -15,11 +15,24 @@ export interface SessionPayload {
 // Get session secret from environment directly to avoid config validation issues in dev
 const sessionSecret =
   process.env.DASHBOARD_SESSION_SECRET ||
-  (process.env.NODE_ENV === "development" ? "dev-secret" : "");
+  (process.env.NODE_ENV === "development" ? "dev-secret-do-not-use-in-production" : "");
 
 if (!sessionSecret && process.env.NODE_ENV !== "development") {
   // eslint-disable-next-line no-console
-  console.warn("Dashboard session secret missing; authentication will fail.");
+  console.error(
+    "FATAL: Dashboard session secret missing (DASHBOARD_SESSION_SECRET). Authentication cannot work."
+  );
+  process.exit(1);
+}
+
+if (
+  process.env.NODE_ENV === "production" &&
+  sessionSecret.length < 32
+) {
+  // eslint-disable-next-line no-console
+  console.warn(
+    "WARNING: Session secret should be at least 32 characters in production."
+  );
 }
 
 export function signSession(payload: SessionPayload) {
@@ -53,12 +66,14 @@ export function getSession(): SessionPayload | null {
 
 export function createSessionCookie(value: string) {
   const secure = process.env.NODE_ENV === "production";
+  // Use "strict" in production, "lax" in development for better security
+  const sameSite = process.env.NODE_ENV === "production" ? ("strict" as const) : ("lax" as const);
   return {
     name: SESSION_COOKIE_NAME,
     value,
     httpOnly: true,
-    secure,
-    sameSite: "lax" as const,
+    secure: secure || process.env.NODE_ENV === "development", // Always secure in dev for testing
+    sameSite,
     maxAge: SESSION_TTL_SECONDS,
     path: "/",
   };
@@ -66,13 +81,14 @@ export function createSessionCookie(value: string) {
 
 export function destroySessionCookie() {
   const secure = process.env.NODE_ENV === "production";
+  const sameSite = process.env.NODE_ENV === "production" ? ("strict" as const) : ("lax" as const);
   return {
     name: SESSION_COOKIE_NAME,
     value: "",
     maxAge: 0,
     httpOnly: true,
-    secure,
-    sameSite: "lax" as const,
+    secure: secure || process.env.NODE_ENV === "development",
+    sameSite,
     path: "/",
   };
 }

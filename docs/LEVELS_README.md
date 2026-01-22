@@ -152,7 +152,7 @@ A: Roles are tied to your account in the guild. If you rejoin, you'll need to re
 
 ## Support
 
-Questions or issues? Contact your server admins or check Discord help.
+Questions or issues? Contact your server admins or contact FlovereX Studios at: hello@floverex.dev.
 
 ---
 

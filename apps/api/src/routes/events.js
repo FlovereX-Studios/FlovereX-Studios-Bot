@@ -27,13 +27,42 @@ router.post("/schedules", async (req, res, next) => {
   try {
     const payload = req.body;
 
+    // Validate required fields
     if (!payload.guildId || !payload.name) {
       return res.status(400).json({
         error: "guildId and name are required to create an event schedule.",
       });
     }
 
-    const schedule = await EventSchedule.create(payload);
+    // Validate field types and lengths
+    if (
+      typeof payload.guildId !== "string" ||
+      typeof payload.name !== "string"
+    ) {
+      return res.status(400).json({
+        error: "guildId and name must be strings.",
+      });
+    }
+
+    if (
+      payload.guildId.length === 0 ||
+      payload.guildId.length > 50 ||
+      payload.name.length === 0 ||
+      payload.name.length > 200
+    ) {
+      return res.status(400).json({
+        error: "guildId must be 1-50 chars, name must be 1-200 chars.",
+      });
+    }
+
+    // Sanitize string fields
+    const sanitizedPayload = {
+      ...payload,
+      guildId: payload.guildId.trim(),
+      name: payload.name.trim(),
+    };
+
+    const schedule = await EventSchedule.create(sanitizedPayload);
 
     logger.info(
       {
@@ -54,6 +83,11 @@ router.patch("/schedules/:id", async (req, res, next) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+
+    // Validate ObjectId format
+    if (!id || !id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ error: "Invalid schedule ID format" });
+    }
 
     const schedule = await EventSchedule.findByIdAndUpdate(id, updates, {
       new: true,

@@ -38,8 +38,28 @@ async function startServer() {
 
   const app = express();
 
-  app.use(cors());
-  app.use(express.json());
+  // Configure CORS with restrictions for production
+  const corsOptions = {
+    origin: (origin, callback) => {
+      // In development, allow all origins. In production, restrict to configured origin
+      if (
+        config.nodeEnv === "development" ||
+        !origin ||
+        (config.apiBaseUrl && new URL(origin).origin === new URL(config.apiBaseUrl).origin)
+      ) {
+        callback(null, true);
+      } else {
+        logger.warn({ origin }, "CORS request from unauthorized origin");
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  };
+
+  app.use(cors(corsOptions));
+  app.use(express.json({ limit: "1mb" })); // Prevent large payload DoS
 
   const authToken = config.apiServiceToken;
   const authMiddleware = createAuthMiddleware(authToken, {
@@ -49,6 +69,15 @@ async function startServer() {
   if (!authToken && config.nodeEnv !== "development") {
     logger.warn("API service token missing; routes will reject requests.");
   }
+
+  // Add security headers
+  app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("X-XSS-Protection", "1; mode=block");
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    next();
+  });
 
   app.use("/api", authMiddleware);
 
@@ -69,9 +98,20 @@ async function startServer() {
     });
   });
 
+  // 404 handler
+  app.use((req, res) => {
+    res.status(404).json({ error: "Not found" });
+  });
+
+  // Global error handler
   app.use((err, req, res, next) => {
-    logger.error({ err }, "Unhandled API error");
-    res.status(500).json({ error: "Internal server error" });
+    logger.error({ err, path: req.path, method: req.method }, "Unhandled API error");
+    // Don't leak error details to client in production
+    const message =
+      config.nodeEnv === "production"
+        ? "Internal server error"
+        : err.message || "Internal server error";
+    res.status(err.status || 500).json({ error: message });
   });
 
   app.listen(PORT, () => {

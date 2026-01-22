@@ -29,15 +29,39 @@ router.post("/cases", async (req, res, next) => {
   try {
     const payload = req.body;
 
-    if (!payload.guildId || !payload.targetUserId || !payload.moderatorId) {
+    // Validate required fields are present and are strings
+    if (
+      !payload.guildId ||
+      !payload.targetUserId ||
+      !payload.moderatorId ||
+      typeof payload.guildId !== "string" ||
+      typeof payload.targetUserId !== "string" ||
+      typeof payload.moderatorId !== "string"
+    ) {
       return res.status(400).json({
         error:
-          "guildId, targetUserId, and moderatorId are required to create a case.",
+          "guildId, targetUserId, and moderatorId are required strings to create a case.",
       });
     }
 
+    // Sanitize string fields to prevent injection attacks
+    const sanitizeString = (str) => String(str).trim().slice(0, 1000);
+    const sanitizedPayload = {
+      ...payload,
+      guildId: sanitizeString(payload.guildId),
+      targetUserId: sanitizeString(payload.targetUserId),
+      moderatorId: sanitizeString(payload.moderatorId),
+      reason: payload.reason ? sanitizeString(payload.reason) : undefined,
+      targetTag: payload.targetTag
+        ? sanitizeString(payload.targetTag)
+        : undefined,
+      moderatorTag: payload.moderatorTag
+        ? sanitizeString(payload.moderatorTag)
+        : undefined,
+    };
+
     const latestCase = await ModerationCase.findOne({
-      guildId: payload.guildId,
+      guildId: sanitizedPayload.guildId,
     })
       .sort({ caseNumber: -1 })
       .lean();
@@ -45,7 +69,7 @@ router.post("/cases", async (req, res, next) => {
     const nextCaseNumber = latestCase ? latestCase.caseNumber + 1 : 1;
 
     const moderationCase = await ModerationCase.create({
-      ...payload,
+      ...sanitizedPayload,
       caseNumber: nextCaseNumber,
     });
 
@@ -68,9 +92,32 @@ router.patch("/cases/:id", async (req, res, next) => {
     const { id } = req.params;
     const updates = req.body;
 
-    const moderationCase = await ModerationCase.findByIdAndUpdate(id, updates, {
-      new: true,
-    });
+    // Validate ObjectId format
+    if (!id || !id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ error: "Invalid case ID format" });
+    }
+
+    // Prevent updating sensitive fields from API
+    const allowedUpdates = [
+      "status",
+      "resolvedAt",
+      "resolvedBy",
+      "resolutionNote",
+    ];
+    const sanitizedUpdates = Object.keys(updates).reduce((acc, key) => {
+      if (allowedUpdates.includes(key)) {
+        acc[key] = updates[key];
+      }
+      return acc;
+    }, {});
+
+    const moderationCase = await ModerationCase.findByIdAndUpdate(
+      id,
+      sanitizedUpdates,
+      {
+        new: true,
+      },
+    );
 
     if (!moderationCase) {
       return res.status(404).json({ error: "Case not found" });

@@ -54,6 +54,7 @@ async function createModerationCase(interaction, action, details = {}) {
     return response.data?.data || null;
   } catch (err) {
     logger.error({ err, action }, "Failed to sync moderation case to API");
+    return null;
   }
 }
 

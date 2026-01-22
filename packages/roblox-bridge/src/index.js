@@ -22,7 +22,15 @@ function createRobloxBridge(overrides = {}) {
       return { success: false, error: "Roblox API missing configuration" };
     }
 
+    // Validate topic name to prevent injection
+    if (!topic || typeof topic !== "string" || topic.length === 0 || topic.length > 100) {
+      return { success: false, error: "Invalid topic name" };
+    }
+
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+
       const response = await fetch(
         `https://apis.roblox.com/messaging-service/v1/universes/${universeId}/topics/${encodeURIComponent(
           topic,
@@ -34,8 +42,11 @@ function createRobloxBridge(overrides = {}) {
             "x-api-key": apiKey,
           },
           body: JSON.stringify({ message: JSON.stringify(payload) }),
+          signal: controller.signal,
         },
       );
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -49,6 +60,10 @@ function createRobloxBridge(overrides = {}) {
       logger.info({ topic }, "Published Roblox topic message");
       return { success: true };
     } catch (error) {
+      if (error.name === "AbortError") {
+        logger.warn({ topic }, "Roblox topic publish timeout");
+        return { success: false, error: "Request timeout" };
+      }
       logger.error({ error }, "Roblox topic publish exception");
       return { success: false, error: error.message };
     }
@@ -60,10 +75,25 @@ function createRobloxBridge(overrides = {}) {
       return [];
     }
 
+    // Validate userId is numeric (Roblox format)
+    if (!userId || typeof userId !== "string" || !userId.match(/^\d+$/)) {
+      logger.warn({ userId }, "Invalid Roblox user ID format");
+      return [];
+    }
+
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+
       const response = await fetch(
-        `https://groups.roblox.com/v1/users/${userId}/groups/roles`,
+        `https://groups.roblox.com/v1/users/${encodeURIComponent(userId)}/groups/roles`,
+        {
+          signal: controller.signal,
+        },
       );
+
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
         const errorText = await response.text();
         logger.error(
@@ -74,9 +104,17 @@ function createRobloxBridge(overrides = {}) {
       }
 
       const json = await response.json();
-      return json.data || [];
+      if (!Array.isArray(json.data)) {
+        logger.warn({ json }, "Unexpected Roblox response format for group roles");
+        return [];
+      }
+      return json.data;
     } catch (error) {
-      logger.error({ error }, "Roblox group roles request failed");
+      if (error.name === "AbortError") {
+        logger.warn({ userId }, "Roblox group roles request timeout");
+      } else {
+        logger.error({ error }, "Roblox group roles request failed");
+      }
       return [];
     }
   }

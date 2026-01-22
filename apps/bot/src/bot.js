@@ -90,4 +90,14 @@ module.exports = client;
 
   // 6. Log in to Discord
   await client.login(config.discordToken);
+
+  // 7. Add global error handlers to prevent uncaught exceptions
+  process.on("unhandledRejection", (error) => {
+    logger.error({ err: error }, "Unhandled promise rejection");
+  });
+
+  process.on("uncaughtException", (error) => {
+    logger.error({ err: error }, "Uncaught exception");
+    process.exit(1);
+  });
 })();

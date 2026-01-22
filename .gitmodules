@@ -1,0 +1,3 @@
+[submodule "apps/bot/src/community-plugins"]
+	path = apps/bot/src/community-plugins
+	url = https://github.com/FlovereX/floverex-bot-community-plugins.git
