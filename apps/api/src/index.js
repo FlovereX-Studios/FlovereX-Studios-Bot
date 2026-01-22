@@ -26,6 +26,7 @@ const eventRoutes = require("./routes/events");
 const robloxRoutes = require("./routes/roblox");
 const levelsRoutes = require("./routes/levels");
 const automodRoutes = require("./routes/automod");
+const robloxAuthRoutes = require("./routes/robloxAuth");
 const { createAuthMiddleware } = require("./middleware/auth");
 
 const config = loadConfig();
@@ -100,6 +101,7 @@ async function startServer() {
   app.use("/api/roblox", robloxRoutes);
   app.use("/api/levels", levelsRoutes);
   app.use("/api/automod", automodRoutes);
+  app.use("/api/auth/roblox", robloxAuthRoutes); // No auth middleware needed for OAuth callback
 
   app.get("/health", (req, res) => {
     res.json({

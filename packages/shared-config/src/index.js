@@ -30,6 +30,8 @@ const envSchema = Joi.object({
   ROBLOX_API_KEY: Joi.string().allow("", null),
   ROBLOX_UNIVERSE_ID: Joi.string().allow("", null),
   ROBLOX_GROUP_ID: Joi.string().allow("", null),
+  ROBLOX_OAUTH_CLIENT_ID: Joi.string().allow("", null),
+  ROBLOX_OAUTH_CLIENT_SECRET: Joi.string().allow("", null),
 })
   .unknown(true)
   .prefs({ stripUnknown: false });
@@ -55,6 +57,8 @@ function loadConfig(rawEnv = process.env) {
     robloxApiKey: value.ROBLOX_API_KEY || null,
     robloxUniverseId: value.ROBLOX_UNIVERSE_ID || null,
     robloxGroupId: value.ROBLOX_GROUP_ID || null,
+    robloxOAuthClientId: value.ROBLOX_OAUTH_CLIENT_ID || null,
+    robloxOAuthClientSecret: value.ROBLOX_OAUTH_CLIENT_SECRET || null,
   };
 }
 

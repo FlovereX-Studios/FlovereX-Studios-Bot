@@ -1,0 +1,189 @@
+// floverexstudiosdiscordbot
+// 
+// Copyright 2026 FlovereX Studios All Right Reserved
+// 
+// You are strictly prohibited from:
+// 
+// Copying or redistributing this code.
+// Using this code in your own projects (private or commercial).
+// Modifying this code and claiming it as your own.
+// Permission to use this software is granted only to specific clients under a written contract.
+// 
+// To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
+
+const express = require("express");
+const axios = require("axios");
+const { VerificationToken } = require("@floverex/data-models");
+const { createLogger } = require("@floverex/shared-logger");
+
+const router = express.Router();
+const logger = createLogger("Roblox OAuth");
+
+const ROBLOX_GROUP_ID = process.env.ROBLOX_GROUP_ID || "15224068";
+
+/**
+ * OAuth Callback from Roblox
+ * Validates authorization code and checks group membership
+ */
+router.get("/callback", async (req, res) => {
+  try {
+    const { code, state } = req.query;
+
+    if (!code || !state) {
+      return res.status(400).json({ error: "Missing code or state" });
+    }
+
+    // Find verification token by state
+    const token = await VerificationToken.findOne({ state });
+    if (!token) {
+      return res.status(400).json({ error: "Invalid or expired state" });
+    }
+
+    if (token.expiresAt < new Date()) {
+      await VerificationToken.deleteOne({ _id: token._id });
+      return res.status(400).json({ error: "Verification token expired" });
+    }
+
+    // Exchange code for access token
+    const tokenResponse = await axios.post(
+      "https://apis.roblox.com/oauth/v1/token",
+      {
+        grant_type: "authorization_code",
+        code,
+        client_id: process.env.ROBLOX_OAUTH_CLIENT_ID,
+        client_secret: process.env.ROBLOX_OAUTH_CLIENT_SECRET,
+        redirect_uri: `${process.env.API_BASE_URL}/api/auth/roblox/callback`,
+      }
+    );
+
+    const accessToken = tokenResponse.data.access_token;
+
+    // Get user info from Roblox
+    const userResponse = await axios.get(
+      "https://apis.roblox.com/oauth/v1/userinfo",
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+
+    const robloxUser = userResponse.data;
+    const robloxUserId = robloxUser.sub; // "roblox_user_id:123456"
+    const robloxUsername = robloxUser.preferred_username;
+
+    logger.info(
+      { robloxUserId, robloxUsername },
+      "Got Roblox user info"
+    );
+
+    // Check group membership
+    const groupResponse = await axios.get(
+      `https://groups.roblox.com/v1/groups/${ROBLOX_GROUP_ID}/users?sortOrder=Asc&limit=100`,
+      {
+        headers: {
+          "x-api-key": process.env.ROBLOX_API_KEY,
+        },
+      }
+    );
+
+    const isMember = groupResponse.data.data.some(
+      (member) => member.user.username === robloxUsername
+    );
+
+    if (!isMember) {
+      logger.warn(
+        { robloxUsername, groupId: ROBLOX_GROUP_ID },
+        "User not in required group"
+      );
+
+      return res.status(403).json({
+        error: `You must be a member of the group to verify. Join here: https://www.roblox.com/communities/${ROBLOX_GROUP_ID}/`,
+      });
+    }
+
+    // Update verification token
+    await VerificationToken.updateOne(
+      { _id: token._id },
+      {
+        robloxUserId,
+        robloxUsername,
+        verified: true,
+        verifiedAt: new Date(),
+      }
+    );
+
+    logger.info(
+      {
+        discordUserId: token.discordUserId,
+        robloxUsername,
+        guildId: token.guildId,
+      },
+      "User verified successfully"
+    );
+
+    // Return success page with next steps
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Verification Successful</title>
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          }
+          .container {
+            background: white;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 400px;
+          }
+          h1 { color: #333; margin: 0 0 10px 0; }
+          p { color: #666; margin: 10px 0; }
+          .username { font-weight: bold; color: #667eea; }
+          .step { 
+            background: #f0f0f0; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin: 15px 0;
+            text-align: left;
+          }
+          .success { color: #28a745; font-weight: bold; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <h1>✅ Verification Successful!</h1>
+          <p>You've verified as <span class="username">${robloxUsername}</span></p>
+          <div class="step">
+            <strong>Next:</strong> Go back to Discord and you'll have access to the server. A verified role will be assigned when it's created.
+          </div>
+          <p style="color: #999; font-size: 12px; margin-top: 30px;">You can close this window.</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    res.send(html);
+  } catch (error) {
+    logger.error({ error }, "OAuth callback error");
+
+    if (error.response?.status === 401) {
+      return res.status(401).json({ error: "Invalid Roblox credentials" });
+    }
+
+    if (error.response?.data) {
+      return res.status(error.response.status).json(error.response.data);
+    }
+
+    res.status(500).json({ error: "Verification failed. Try again." });
+  }
+});
+
+module.exports = router;

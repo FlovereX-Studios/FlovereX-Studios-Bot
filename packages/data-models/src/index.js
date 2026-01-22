@@ -20,4 +20,5 @@ module.exports = {
   AutomodConfig: require("./automodConfig"),
   AutomodAction: require("./automodAction"),
   Strike: require("./strike"),
+  VerificationToken: require("./verificationToken"),
 };
