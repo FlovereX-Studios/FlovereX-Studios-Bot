@@ -1,7 +1,22 @@
+// floverexstudiosdiscordbot
+// 
+// Copyright 2026 FlovereX Studios All Right Reserved
+// 
+// You are strictly prohibited from:
+// 
+// Copying or redistributing this code.
+// Using this code in your own projects (private or commercial).
+// Modifying this code and claiming it as your own.
+// Permission to use this software is granted only to specific clients under a written contract.
+// 
+// To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
+
 const { Collection, EmbedBuilder } = require("discord.js");
 const { LevelProfile } = require("@floverex/data-models");
 const { createLogger } = require("@floverex/shared-logger");
 const { getLevelSettings, formatLevelMessage } = require("../../utils/levels");
+const { getAutomodConfig, shouldBypass, applyAction } = require("../../utils/automodHandler");
+const { SpamTracker } = require("../../utils/spamTracker");
 
 const logger = createLogger("LevelSystem");
 
@@ -10,6 +25,7 @@ const DEFAULT_XP_MIN = 5;
 const DEFAULT_XP_MAX = 15;
 
 const cooldowns = new Collection();
+const spamTracker = new SpamTracker();
 
 function getRequiredXp(level) {
   return 5 * Math.pow(level, 2) + 50 * level + 100;
@@ -39,6 +55,34 @@ module.exports = {
       }
 
       const guildId = message.guild.id;
+
+      // ===== AUTOMOD CHECK (runs first, early exit if action taken) =====
+      try {
+        const automodConfig = await getAutomodConfig(guildId);
+        if (automodConfig && automodConfig.rules?.length > 0) {
+          if (!shouldBypass(message, automodConfig)) {
+            const detection = spamTracker.track(message, automodConfig.rules);
+            if (detection) {
+              // Update stats and apply action
+              await applyAction(message, detection, automodConfig);
+              return; // Exit early - message was actioned
+            }
+          }
+        }
+
+        // Update scan counter regardless
+        if (automodConfig) {
+          await automodConfig.updateOne(
+            { guildId },
+            { $inc: { "stats.messagesScanned": 1 } }
+          );
+        }
+      } catch (automodError) {
+        logger.warn({ automodError, guildId }, "AutoMod check failed, continuing");
+        // Don't stop event processing if automod fails
+      }
+
+      // ===== LEVEL SYSTEM (existing code) =====
       const userId = message.author.id;
       const settings = await getLevelSettings(guildId);
       if (!settings || settings.enabled === false) {

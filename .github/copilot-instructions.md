@@ -168,7 +168,70 @@ api.interceptors.request.use((request) => {
 
 - Dashboard auth uses Discord OAuth via `@floverex/discord` lib
 - Session cookies signed with `DASHBOARD_SESSION_SECRET`
+
+### 5a. AutoMod System (Automatic Moderation)
+
+AutoMod detects and acts on spam, abuse, and disruptive behavior automatically.
+
+**Detection rules** (`packages/data-models/src/automodConfig.js`):
+- `RAPID_MESSAGES` – 5+ messages in 10 seconds
+- `MENTION_FLOOD` – 5+ mentions in one message
+- `LINK_FLOOD` – 3+ external links in 10 seconds
+- `INVITE_LINK` – Discord invite links (discord.gg/)
+- `REPEATING_CHARS` – 6+ same character (e.g., AAAAAA)
+- `CAPS_SPAM` – >60% uppercase letters
+
+**Actions:** WARN (delete + ephemeral notice), MUTE (timeout), KICK, BAN
+
+**Flow:**
+1. `messageCreate` event calls `SpamTracker.track()` to detect violations
+2. If triggered, `applyAction()` executes (delete, timeout, etc.)
+3. `AutomodAction` logs to database for dashboard review
+4. Integrates with moderation cases for audit trail
+5. Escalates to strikes after configurable threshold
+
+**Key files:**
+- `apps/bot/src/utils/spamTracker.js` – In-memory tracking of messages/mentions/links per user
+- `apps/bot/src/utils/automodHandler.js` – Detection logic and action execution
+- `apps/bot/src/commands/tools/automod-config.js` – Admin configuration command
+- `apps/api/src/routes/automod.js` – API endpoints for stats, logs, rule management
+- Dashboard client: `apps/dashboard/src/lib/automod.ts` – Fetch/update config from UI
 - Dashboard uses `.env.local` OR inherits `.env` from root
+
+### 5b. Escalation System (Warn → Strike)
+
+The **Escalation System** converts repeated AutoMod warnings into strikes automatically, creating progressive enforcement without human intervention.
+
+**Flow:**
+1. User triggers AutoMod rule → WARN action executed
+2. `trackWarningAndEscalate()` checks warning count in last 30 days
+3. If count ≥ threshold (default 3) → Automatically issue strike
+4. Mark AutomodAction as `escalatedToStrike: true`
+5. Log to mod channel with escalation alert
+6. Strike recorded with `source: "automod"` for audit trail
+
+**Configuration:**
+- `escalationEnabled: Boolean` – Enable/disable system (default: true)
+- `strikeThreshold: Number` – Warns before strike (default: 3)
+- Lookback period: 30 days (configurable in code)
+
+**Key files:**
+- `apps/bot/src/utils/escalation.js` – Core escalation logic
+- `packages/data-models/src/strike.js` – Strike schema with source field
+- `apps/bot/src/commands/moderation/strike.js` – Manual strike command
+- `apps/api/src/routes/automod.js` – Escalation endpoints
+- `docs/ESCALATION_README.md` – Feature documentation
+- `docs/ESCALATION_DEPLOYMENT.md` – Testing and deployment guide
+
+**Strike Schema Update:**
+```javascript
+{
+  guildId, userId, reason, issuedBy, caseId,
+  source: "automod" | "manual",
+  escalationContext: { rule, warnCount, violationCount },
+  timestamp
+}
+```
 
 ### 6. Worker Scheduler
 
@@ -252,3 +315,16 @@ logger.error({ err }, "error message");
    - Check `API_BASE_URL` is set and API is running
    - Verify `API_SERVICE_TOKEN` is valid (or development mode allows missing token)
    - Look for 5-second timeout on POST to `/api/moderation/cases` in bot logs
+
+7. **Escalation system not triggering strikes:**
+   - Verify `escalationEnabled: true` in AutomodConfig (default is true)
+   - Check `strikeThreshold` is set to 3 or less
+   - Ensure warns are counted within 30-day lookback period
+   - Confirm Strike model from `@floverex/data-models` is properly imported
+   - Check bot logs for errors: `grep "escalat\|strike" logs/bot.log`
+
+8. **Escalation not showing in mod logs:**
+   - Verify mod log channel set: `/automod-config log-channel #channel`
+   - Check bot has permission to send messages in that channel
+   - Confirm AutoMod action is `WARN` (only warns can escalate)
+   - Look for Discord API errors in bot logs when sending embeds

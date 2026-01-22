@@ -1,5 +1,18 @@
+// floverexstudiosdiscordbot
+// 
+// Copyright 2026 FlovereX Studios All Right Reserved
+// 
+// You are strictly prohibited from:
+// 
+// Copying or redistributing this code.
+// Using this code in your own projects (private or commercial).
+// Modifying this code and claiming it as your own.
+// Permission to use this software is granted only to specific clients under a written contract.
+// 
+// To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
+
 const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
-const Strike = require("../../schemas/StrikeSchema");
+const { Strike } = require("@floverex/data-models");
 const {
   createModerationCase,
   updateModerationCase,
@@ -94,6 +107,8 @@ module.exports = {
         reason,
         issuedBy: interaction.user.id,
         caseId: moderationCase?._id,
+        source: "manual", // Distinguish from automod strikes
+        timestamp: new Date(),
       });
 
       const caseNumberText = moderationCase?.caseNumber
