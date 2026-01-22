@@ -23,7 +23,17 @@ const ROBLOX_GROUP_ID = process.env.ROBLOX_GROUP_ID || "15224068";
 
 /**
  * OAuth Callback from Roblox
- * Validates authorization code and checks group membership
+ * 
+ * Flow:
+ * 1. Validate authorization code and state (CSRF protection)
+ * 2. Exchange code for access token with Roblox API
+ * 3. Fetch user info (Roblox user ID, username)
+ * 4. Check if user is member of target group (ROBLOX_GROUP_ID)
+ * 5. Mark token as verified if group member, else return error
+ * 
+ * Query Parameters:
+ * - code: OAuth authorization code from Roblox
+ * - state: CSRF token matching the /verify command request
  */
 router.get("/callback", async (req, res) => {
   try {
@@ -33,18 +43,22 @@ router.get("/callback", async (req, res) => {
       return res.status(400).json({ error: "Missing code or state" });
     }
 
-    // Find verification token by state
+    // Find verification token by state to link callback to original /verify request
+    // State must match to prevent attackers from verifying random users
     const token = await VerificationToken.findOne({ state });
     if (!token) {
       return res.status(400).json({ error: "Invalid or expired state" });
     }
 
+    // Check token expiry (15 minutes from creation)
+    // User should complete verification within this window
     if (token.expiresAt < new Date()) {
       await VerificationToken.deleteOne({ _id: token._id });
       return res.status(400).json({ error: "Verification token expired" });
     }
 
-    // Exchange code for access token
+    // Exchange authorization code for access token using OAuth client credentials
+    // Roblox verifies the code matches the original redirect_uri
     const tokenResponse = await axios.post(
       "https://apis.roblox.com/oauth/v1/token",
       {
@@ -58,7 +72,8 @@ router.get("/callback", async (req, res) => {
 
     const accessToken = tokenResponse.data.access_token;
 
-    // Get user info from Roblox
+    // Fetch user info using the access token (includes Roblox user ID, username, display name)
+    // This is included in the "openid" scope requested during OAuth flow
     const userResponse = await axios.get(
       "https://apis.roblox.com/oauth/v1/userinfo",
       {
@@ -67,7 +82,7 @@ router.get("/callback", async (req, res) => {
     );
 
     const robloxUser = userResponse.data;
-    const robloxUserId = robloxUser.sub; // "roblox_user_id:123456"
+    const robloxUserId = robloxUser.sub; // Format: "roblox_user_id:123456" (extract numeric ID)
     const robloxUsername = robloxUser.preferred_username;
 
     logger.info(

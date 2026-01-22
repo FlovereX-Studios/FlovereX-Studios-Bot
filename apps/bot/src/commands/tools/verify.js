@@ -35,7 +35,8 @@ module.exports = {
 
       await interaction.deferReply({ ephemeral: true });
 
-      // Check if already verified
+      // Check if user is already verified (has a verified token in this guild)
+      // This prevents duplicate verification attempts and shows user their current status
       const existing = await VerificationToken.findOne({
         guildId: guild.id,
         discordUserId: user.id,
@@ -48,9 +49,12 @@ module.exports = {
         });
       }
 
-      // Create new verification state
+      // Generate cryptographically secure state token for OAuth flow
+      // This prevents CSRF attacks by ensuring the callback matches the original request
       const state = crypto.randomBytes(16).toString("hex");
 
+      // Create verification token document with 15-minute expiry
+      // Tokens auto-delete via MongoDB TTL index if not verified within window
       const token = await VerificationToken.create({
         guildId: guild.id,
         discordUserId: user.id,
