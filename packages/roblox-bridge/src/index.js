@@ -1,7 +1,7 @@
 "use strict";
 
-const { loadConfig } = require("@flowerex/shared-config");
-const { createLogger } = require("@flowerex/shared-logger");
+const { loadConfig } = require("@floverex/shared-config");
+const { createLogger } = require("@floverex/shared-logger");
 
 function createRobloxBridge(overrides = {}) {
   const config = loadConfig();
@@ -13,7 +13,7 @@ function createRobloxBridge(overrides = {}) {
 
   if (!apiKey || !universeId) {
     logger.warn(
-      "Roblox API credentials missing (ROBLOX_API_KEY / ROBLOX_UNIVERSE_ID). Bridge will operate in no-op mode."
+      "Roblox API credentials missing (ROBLOX_API_KEY / ROBLOX_UNIVERSE_ID). Bridge will operate in no-op mode.",
     );
   }
 
@@ -25,7 +25,7 @@ function createRobloxBridge(overrides = {}) {
     try {
       const response = await fetch(
         `https://apis.roblox.com/messaging-service/v1/universes/${universeId}/topics/${encodeURIComponent(
-          topic
+          topic,
         )}`,
         {
           method: "POST",
@@ -34,14 +34,14 @@ function createRobloxBridge(overrides = {}) {
             "x-api-key": apiKey,
           },
           body: JSON.stringify({ message: JSON.stringify(payload) }),
-        }
+        },
       );
 
       if (!response.ok) {
         const errorText = await response.text();
         logger.error(
           { status: response.status, errorText },
-          "Roblox topic publish failed"
+          "Roblox topic publish failed",
         );
         return { success: false, error: errorText };
       }
@@ -62,13 +62,13 @@ function createRobloxBridge(overrides = {}) {
 
     try {
       const response = await fetch(
-        `https://groups.roblox.com/v1/users/${userId}/groups/roles`
+        `https://groups.roblox.com/v1/users/${userId}/groups/roles`,
       );
       if (!response.ok) {
         const errorText = await response.text();
         logger.error(
           { status: response.status, errorText },
-          "Failed to fetch Roblox group roles"
+          "Failed to fetch Roblox group roles",
         );
         return [];
       }

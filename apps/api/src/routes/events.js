@@ -1,6 +1,6 @@
 const express = require("express");
-const { EventSchedule } = require("@flowerex/data-models");
-const { createLogger } = require("@flowerex/shared-logger");
+const { EventSchedule } = require("@floverex/data-models");
+const { createLogger } = require("@floverex/shared-logger");
 
 const router = express.Router();
 const logger = createLogger("FlovereX API - Events");
@@ -41,7 +41,7 @@ router.post("/schedules", async (req, res, next) => {
         name: schedule.name,
         startAt: schedule.startAt,
       },
-      "Created event schedule"
+      "Created event schedule",
     );
 
     res.status(201).json({ data: schedule });

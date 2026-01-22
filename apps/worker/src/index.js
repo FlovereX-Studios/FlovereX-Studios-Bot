@@ -6,13 +6,13 @@ require("dotenv").config({
   path: path.resolve(__dirname, "../../../.env"),
 });
 
-const { loadConfig } = require("@flowerex/shared-config");
-const { createLogger } = require("@flowerex/shared-logger");
-const { connectToDatabase } = require("@flowerex/shared-mongo");
+const { loadConfig } = require("@floverex/shared-config");
+const { createLogger } = require("@floverex/shared-logger");
+const { connectToDatabase } = require("@floverex/shared-mongo");
 const cron = require("node-cron");
 const cronParser = require("cron-parser");
-const { EventSchedule } = require("@flowerex/data-models");
-const { createRobloxBridge } = require("@flowerex/roblox-bridge");
+const { EventSchedule } = require("@floverex/data-models");
+const { createRobloxBridge } = require("@floverex/roblox-bridge");
 
 const config = loadConfig();
 const logger = createLogger("FlovereX Worker");
@@ -53,13 +53,13 @@ function shouldRunImmediately(schedule) {
 async function handleSchedule(schedule) {
   logger.info(
     { scheduleId: schedule._id, name: schedule.name },
-    "Processing schedule"
+    "Processing schedule",
   );
 
   if (shouldRunImmediately(schedule)) {
     logger.info(
       { scheduleId: schedule._id },
-      "Schedule is due soon; you can trigger immediate Discord notification here."
+      "Schedule is due soon; you can trigger immediate Discord notification here.",
     );
 
     if (schedule.config?.robloxExperienceId && schedule.rewards?.length) {
@@ -74,7 +74,7 @@ async function handleSchedule(schedule) {
       if (!result.success) {
         logger.warn(
           { scheduleId: schedule._id, error: result.error },
-          "Failed to notify Roblox experience"
+          "Failed to notify Roblox experience",
         );
       }
     }
@@ -86,7 +86,7 @@ async function handleSchedule(schedule) {
     {
       $inc: { "telemetry.completedRuns": 1 },
       $set: { "telemetry.lastRunAt": new Date() },
-    }
+    },
   );
 }
 

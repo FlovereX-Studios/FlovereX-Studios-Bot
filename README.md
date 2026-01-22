@@ -15,7 +15,7 @@ Permission to use this software is granted only to specific clients under a writ
 
 ## 💡 FlovereX Studios Bot Workspace
 
-This repository is a multi-service workspace using npm workspaces.
+This repository is a multi-service workspace managed from the repo root with npm scripts. Services live under `apps/` and share utility packages under `packages/`.
 
 ### Available Apps
 
@@ -54,7 +54,35 @@ npm run start:dashboard    # Start dashboard in production mode
 npm run start:worker       # Launch schedule/automation worker
 ```
 
-All services expect the root `.env` file to be populated. The worker and API share the same Mongo connection via `@flowerex/shared-mongo`.
+> ℹ️ Run these commands from the repository root. Each script proxies into the correct app using `npm --prefix …`.
+
+All services expect the root `.env` file to be populated. The worker and API share the same Mongo connection via `@floverex/shared-mongo`.
+
+### Running the Dashboard & API Together
+
+The dashboard relies on the REST endpoints provided by `@floverex/api` for authentication, moderation data, and event streaming. Start the API before launching the dashboard.
+
+1. Populate `.env` at the repo root with the keys in the table above. At minimum for local dev:
+   - `DISCORD_TOKEN`, `CLIENT_ID`, `DATABASE_URI`
+   - `API_SERVICE_TOKEN` (any random string; dashboard uses it when calling the API)
+   - `API_BASE_URL` (optional — defaults to `http://localhost:${API_PORT}`)
+   - `DASHBOARD_SESSION_SECRET`
+2. From the repo root, start the API:
+   ```bash
+   npm run dev:api   # or npm run start:api
+   ```
+3. In a new terminal, start the dashboard:
+   ```bash
+   npm run dev:dashboard
+   ```
+   This runs Next.js at `http://localhost:3000`.
+4. For production mode, build then start:
+   ```bash
+   npm run build:dashboard
+   npm run start:dashboard
+   ```
+
+If the dashboard cannot reach the API you will see warnings in the console (check `apps/dashboard/src/lib/api.ts`). Ensure the API terminal shows "API listening on port …" and that `API_BASE_URL` points to it.
 
 ### Common Commands
 

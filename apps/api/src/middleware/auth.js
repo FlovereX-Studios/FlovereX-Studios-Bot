@@ -1,8 +1,8 @@
-const { createLogger } = require("@flowerex/shared-logger");
+const { createLogger } = require("@floverex/shared-logger");
 
 function createAuthMiddleware(
   expectedToken,
-  { allowMissingToken = false } = {}
+  { allowMissingToken = false } = {},
 ) {
   const logger = createLogger("FlovereX API - Auth");
 
@@ -27,7 +27,7 @@ function createAuthMiddleware(
     if (token !== expectedToken) {
       logger.warn(
         { token: token ? "provided" : "empty" },
-        "Invalid service token"
+        "Invalid service token",
       );
       return res.status(401).json({ error: "Invalid token." });
     }

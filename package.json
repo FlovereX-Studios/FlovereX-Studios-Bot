@@ -1,5 +1,5 @@
 {
-  "name": "flowerex-studios-bot",
+  "name": "floverex-studios-bot",
   "version": "1.0.0",
   "description": "FlovereX Studios Bot",
   "private": true,
@@ -8,16 +8,16 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:bot": "npm run dev --workspace @flowerex/bot",
-    "start:bot": "npm run start --workspace @flowerex/bot",
-    "deploy:bot": "npm run deploy --workspace @flowerex/bot",
-    "verify:bot": "npm run verify --workspace @flowerex/bot",
-    "dev:api": "npm run dev --workspace @flowerex/api",
-    "start:api": "npm run start --workspace @flowerex/api",
-    "dev:dashboard": "npm run dev --workspace @flowerex/dashboard",
-    "build:dashboard": "npm run build --workspace @flowerex/dashboard",
-    "start:dashboard": "npm run start --workspace @flowerex/dashboard",
-    "start:worker": "npm run start --workspace @flowerex/worker"
+    "dev:bot": "npm --prefix apps/bot run dev",
+    "start:bot": "npm --prefix apps/bot run start",
+    "deploy:bot": "npm --prefix apps/bot run deploy",
+    "verify:bot": "npm --prefix apps/bot run verify",
+    "dev:api": "npm --prefix apps/api run dev",
+    "start:api": "npm --prefix apps/api run start",
+    "dev:dashboard": "npm --prefix apps/dashboard run dev",
+    "build:dashboard": "npm --prefix apps/dashboard run build",
+    "start:dashboard": "npm --prefix apps/dashboard run start",
+    "start:worker": "npm --prefix apps/worker run start"
   },
   "engines": {
     "node": ">=20.11.0",

@@ -1,17 +1,3 @@
-// Copyright 2025 _kazuzu
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
 const {
   EmbedBuilder,
   ActionRowBuilder,
@@ -22,10 +8,16 @@ const {
   RoleSelectMenuBuilder,
   StringSelectMenuBuilder,
   PermissionFlagsBits,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
 } = require("discord.js");
 
 const { logCommand } = require("../../utils/logger");
 const Settings = require("../../schemas/settings");
+const { DEFAULT_WELCOME_TEMPLATE } = require("../../utils/welcome");
+const settingsCommand = require("../../commands/tools/settings");
+const { mainPanelEmbed, mainPanelComponents } = settingsCommand._helpers;
 
 function autoRolesEmbed(settings, guild) {
   const configured = settings.autoRoles || [];
@@ -44,7 +36,7 @@ function autoRolesEmbed(settings, guild) {
   return new EmbedBuilder()
     .setTitle("Auto-Role Configuration")
     .setDescription(
-      "Select which roles new members should receive automatically. Only roles below the bot's highest role can be assigned."
+      "Select which roles new members should receive automatically. Only roles below the bot's highest role can be assigned.",
     )
     .addFields({ name: "Current Auto-Roles", value: list });
 }
@@ -61,8 +53,8 @@ function autoRolesComponents(settings, guild) {
         .setCustomId("auto_roles_add")
         .setPlaceholder("Add role(s) to auto-assign…")
         .setMinValues(1)
-        .setMaxValues(maxAdd)
-    )
+        .setMaxValues(maxAdd),
+    ),
   );
 
   if (configured.length) {
@@ -88,8 +80,8 @@ function autoRolesComponents(settings, guild) {
             .setPlaceholder("Remove role(s) from auto-assign…")
             .setMinValues(1)
             .setMaxValues(options.length)
-            .addOptions(options)
-        )
+            .addOptions(options),
+        ),
       );
     }
   }
@@ -103,7 +95,7 @@ function autoRolesComponents(settings, guild) {
       .setCustomId("auto_roles_clear")
       .setLabel("Clear All")
       .setStyle(ButtonStyle.Danger)
-      .setDisabled(!configured.length)
+      .setDisabled(!configured.length),
   );
   rows.push(buttonRow);
 
@@ -122,7 +114,7 @@ module.exports = {
       ) {
         const id = interaction.customId;
         const isAdmin = interaction.member?.permissions.has(
-          PermissionFlagsBits.Administrator
+          PermissionFlagsBits.Administrator,
         );
 
         if (id === "manage_auto_roles") {
@@ -248,7 +240,7 @@ module.exports = {
             }
             if (me.roles.highest.comparePositionTo(role) <= 0) {
               skipped.push(
-                `• ${role.name} is above my highest role; move my role higher and try again.`
+                `• ${role.name} is above my highest role; move my role higher and try again.`,
               );
               continue;
             }
@@ -269,7 +261,7 @@ module.exports = {
             summary.push(
               `✅ Added ${added
                 .map((id) => `<@&${id}>`)
-                .join(",")} to auto-assign.`
+                .join(",")} to auto-assign.`,
             );
           }
           if (skipped.length) {
@@ -300,7 +292,7 @@ module.exports = {
           const before = settings.autoRoles?.length || 0;
           const toRemove = new Set(interaction.values || []);
           settings.autoRoles = (settings.autoRoles || []).filter(
-            (roleId) => !toRemove.has(roleId)
+            (roleId) => !toRemove.has(roleId),
           );
 
           await settings.save();
@@ -318,14 +310,18 @@ module.exports = {
         }
 
         // --- your original settings controls ---
-        const isSettingsControl = ["toggle_logging", "set_logChannel"].includes(
-          id
-        );
+        const settingsControlIds = [
+          "toggle_logging",
+          "toggle_welcome",
+          "set_logChannel",
+          "set_welcomeChannel",
+          "edit_welcome_message",
+        ];
 
-        if (isSettingsControl) {
+        if (settingsControlIds.includes(id)) {
           if (
             !interaction.member?.permissions.has(
-              PermissionFlagsBits.Administrator
+              PermissionFlagsBits.Administrator,
             )
           ) {
             return interaction.reply({
@@ -340,18 +336,102 @@ module.exports = {
             settings = await Settings.create({ guildId: interaction.guild.id });
 
           if (interaction.isButton()) {
-            if (id === "toggle_logging")
+            if (id === "toggle_logging") {
               settings.loggingEnabled = !settings.loggingEnabled;
-            await settings.save();
-            return updateSettingsPanel(interaction, settings);
+              await settings.save();
+              return updateSettingsPanel(interaction, settings);
+            }
+
+            if (id === "toggle_welcome") {
+              settings.welcomeEnabled = !settings.welcomeEnabled;
+              await settings.save();
+              return updateSettingsPanel(interaction, settings);
+            }
+
+            if (id === "edit_welcome_message") {
+              const templateSource =
+                settings.welcomeMessage ?? DEFAULT_WELCOME_TEMPLATE;
+
+              const modal = new ModalBuilder()
+                .setCustomId("welcome_message_modal")
+                .setTitle("Edit Welcome Message");
+
+              const input = new TextInputBuilder()
+                .setCustomId("welcome_message_input")
+                .setLabel("Template")
+                .setStyle(TextInputStyle.Paragraph)
+                .setRequired(false)
+                .setPlaceholder(
+                  "Use {member}, {server}, {membercount} placeholders.",
+                )
+                .setMaxLength(2000)
+                .setValue(templateSource.slice(0, 2000));
+
+              modal.addComponents(new ActionRowBuilder().addComponents(input));
+
+              return interaction.showModal(modal);
+            }
           }
 
-          if (interaction.isChannelSelectMenu() && id === "set_logChannel") {
-            settings.logChannel = interaction.values[0];
-            await settings.save();
-            return updateSettingsPanel(interaction, settings);
+          if (interaction.isChannelSelectMenu()) {
+            if (id === "set_logChannel") {
+              settings.logChannel = interaction.values[0];
+              await settings.save();
+              return updateSettingsPanel(interaction, settings);
+            }
+
+            if (id === "set_welcomeChannel") {
+              settings.welcomeChannel = interaction.values[0];
+              await settings.save();
+              return updateSettingsPanel(interaction, settings);
+            }
           }
         }
+      }
+
+      if (
+        interaction.isModalSubmit() &&
+        interaction.customId === "welcome_message_modal"
+      ) {
+        if (
+          !interaction.member?.permissions.has(
+            PermissionFlagsBits.Administrator,
+          )
+        ) {
+          return interaction.reply({
+            content: "❌ Only admins can update the welcome template.",
+            ephemeral: true,
+          });
+        }
+
+        let settings = await Settings.findOne({
+          guildId: interaction.guild.id,
+        });
+        if (!settings)
+          settings = await Settings.create({ guildId: interaction.guild.id });
+
+        const rawTemplate = interaction.fields
+          .getTextInputValue("welcome_message_input")
+          ?.trim();
+
+        settings.welcomeMessage = rawTemplate ? rawTemplate : null;
+        await settings.save();
+
+        const freshSettings = await Settings.findOne({
+          guildId: interaction.guild.id,
+        }).lean();
+
+        const embed = mainPanelEmbed(freshSettings);
+        const components = mainPanelComponents(freshSettings);
+
+        return interaction.reply({
+          content: rawTemplate
+            ? "✅ Updated custom welcome template."
+            : "✅ Cleared custom template; using the default message.",
+          embeds: [embed],
+          components,
+          ephemeral: true,
+        });
       }
       // =========================
       // SLASH COMMANDS (existing)
@@ -362,7 +442,7 @@ module.exports = {
         logCommand(
           interaction.user,
           interaction.commandName,
-          interaction.options?._hoistedOptions?.map((o) => o.value) || []
+          interaction.options?._hoistedOptions?.map((o) => o.value) || [],
         );
         return await command.execute(interaction, client);
       }
@@ -387,80 +467,14 @@ module.exports = {
 // Settings Panel UI refresher
 // ------------------------------
 async function updateSettingsPanel(interaction, settings) {
-  const autoRolesList =
-    settings.autoRoles?.length > 0
-      ? settings.autoRoles.map((id) => `<@&${id}>`).join("\n")
-      : "None";
-
-  const embed = new EmbedBuilder()
-    .setTitle("Bot Settings Panel")
-    .setDescription("Toggle features and set channels below.")
-    .addFields(
-      {
-        name: "Logging",
-        value: `Enabled: **${
-          settings.loggingEnabled ? "Yes" : "No"
-        }**\nChannel: ${
-          settings.logChannel ? `<#${settings.logChannel}>` : "❓"
-        }`,
-      },
-      {
-        name: "Auto-Roles",
-        value: `Auto-assigned roles when users join:\n${autoRolesList}`,
-      }
-    );
-
-  // Main settings toggles (1 row)
-  const toggleRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId("toggle_logging")
-      .setLabel(settings.loggingEnabled ? "✅ Logging" : "❌ Logging")
-      .setStyle(ButtonStyle.Secondary)
-  );
-
-  // Logging channel selection (1 row)
-  const logChannelSelect = new ActionRowBuilder().addComponents(
-    new ChannelSelectMenuBuilder()
-      .setCustomId("set_logChannel")
-      .setPlaceholder("Select a logging channel…")
-      .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-      .setMinValues(1)
-      .setMaxValues(1)
-  );
-
-  // Action buttons (1 row)
-  const actionRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId("manage_auto_roles")
-      .setLabel("Manage Auto-Roles")
-      .setStyle(ButtonStyle.Primary)
-      .setEmoji("👥"),
-    new ButtonBuilder()
-      .setLabel("Documentation")
-      .setURL(
-        "https://freddys-frozen-custard-discord-b.gitbook.io/freddys-frozen-custard-discord-bot-docs/"
-      )
-      .setStyle(ButtonStyle.Link)
-  );
-
-  // Current settings display
-  const settingsInfo = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId("settings_info")
-      .setLabel("Current Settings")
-      .setStyle(ButtonStyle.Secondary)
-      .setEmoji("ℹ️")
-      .setDisabled(true)
-  );
-
-  // Combine all rows, ensuring we never exceed 5
-  const rows = [toggleRow, logChannelSelect, actionRow, settingsInfo];
+  const embed = mainPanelEmbed(settings);
+  const components = mainPanelComponents(settings);
 
   try {
     if (interaction.replied || interaction.deferred) {
-      await interaction.editReply({ embeds: [embed], components: rows });
+      await interaction.editReply({ embeds: [embed], components });
     } else {
-      await interaction.update({ embeds: [embed], components: rows });
+      await interaction.update({ embeds: [embed], components });
     }
   } catch {}
 }

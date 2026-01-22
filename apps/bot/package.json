@@ -1,5 +1,5 @@
 {
-  "name": "@flowerex/bot",
+  "name": "@floverex/bot",
   "version": "0.1.0",
   "private": true,
   "main": "src/bot.js",
@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "axios": "^1.11.0",
-    "@flowerex/shared-config": "*",
-    "@flowerex/shared-logger": "*",
-    "@flowerex/shared-mongo": "*",
-    "@flowerex/data-models": "*"
+    "@floverex/shared-config": "file:../../packages/shared-config",
+    "@floverex/shared-logger": "file:../../packages/shared-logger",
+    "@floverex/shared-mongo": "file:../../packages/shared-mongo",
+    "@floverex/data-models": "file:../../packages/data-models"
   }
 }

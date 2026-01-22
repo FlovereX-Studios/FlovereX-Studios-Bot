@@ -1,4 +1,4 @@
-import { loadConfig } from "@flowerex/shared-config";
+import { loadConfig } from "@floverex/shared-config";
 
 const DISCORD_API_BASE = "https://discord.com/api";
 

@@ -1,6 +1,6 @@
 const express = require("express");
-const { ModerationCase } = require("@flowerex/data-models");
-const { createLogger } = require("@flowerex/shared-logger");
+const { ModerationCase } = require("@floverex/data-models");
+const { createLogger } = require("@floverex/shared-logger");
 
 const router = express.Router();
 const logger = createLogger("FlovereX API - Moderation");
@@ -54,7 +54,7 @@ router.post("/cases", async (req, res, next) => {
         caseNumber: moderationCase.caseNumber,
         guildId: moderationCase.guildId,
       },
-      "Created moderation case"
+      "Created moderation case",
     );
 
     res.status(201).json({ data: moderationCase });

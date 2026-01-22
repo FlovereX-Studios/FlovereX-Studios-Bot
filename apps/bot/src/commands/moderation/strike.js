@@ -1,17 +1,3 @@
-// Copyright 2025 _kazuzu
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
 const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
 const Strike = require("../../schemas/StrikeSchema");
 const {
@@ -32,14 +18,14 @@ module.exports = {
           opt
             .setName("user")
             .setDescription("Member to strike")
-            .setRequired(true)
+            .setRequired(true),
         )
         .addStringOption((opt) =>
           opt
             .setName("reason")
             .setDescription("Reason for the strike")
-            .setRequired(true)
-        )
+            .setRequired(true),
+        ),
     )
     .addSubcommand((sub) =>
       sub
@@ -49,15 +35,15 @@ module.exports = {
           opt
             .setName("user")
             .setDescription("Member to modify")
-            .setRequired(true)
+            .setRequired(true),
         )
         .addIntegerOption((opt) =>
           opt
             .setName("index")
             .setDescription("Strike number to remove (see /warnings)")
             .setMinValue(1)
-            .setRequired(true)
-        )
+            .setRequired(true),
+        ),
     )
     .addSubcommand((sub) =>
       sub
@@ -67,8 +53,8 @@ module.exports = {
           opt
             .setName("user")
             .setDescription("Member to clear strikes from")
-            .setRequired(true)
-        )
+            .setRequired(true),
+        ),
     ),
 
   async execute(interaction) {
@@ -174,8 +160,8 @@ module.exports = {
             resolution: "CLEARED",
             resolvedAt: new Date().toISOString(),
             resolvedBy: interaction.user.id,
-          })
-        )
+          }),
+        ),
       );
 
       return interaction.reply({

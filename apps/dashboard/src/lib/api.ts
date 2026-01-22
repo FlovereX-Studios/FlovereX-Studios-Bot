@@ -1,16 +1,18 @@
 import axios, { AxiosRequestHeaders } from "axios";
-import { loadConfig } from "@flowerex/shared-config";
 
-const config = loadConfig();
-
+// Use environment variables directly to avoid config validation issues in dev
 const baseURL =
-  config.apiBaseUrl ||
-  (config.apiPort ? `http://localhost:${config.apiPort}` : undefined);
+  process.env.API_BASE_URL ||
+  (process.env.API_PORT
+    ? `http://localhost:${process.env.API_PORT}`
+    : "http://localhost:3001");
+
+const apiServiceToken = process.env.API_SERVICE_TOKEN;
 
 if (!baseURL) {
   // eslint-disable-next-line no-console
   console.warn(
-    "Dashboard API client missing API_BASE_URL; set one in the environment."
+    "Dashboard API client missing API_BASE_URL; set one in the environment.",
   );
 }
 
@@ -22,7 +24,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((request) => {
-  const token = config.apiServiceToken || process.env.API_SERVICE_TOKEN;
+  const token = apiServiceToken;
   if (token) {
     const headers = (request.headers ?? {}) as AxiosRequestHeaders;
     headers.authorization = `Bearer ${token}`;

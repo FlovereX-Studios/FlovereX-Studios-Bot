@@ -1,5 +1,5 @@
 {
-  "name": "@flowerex/dashboard",
+  "name": "@floverex/dashboard",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "start": "next start"
   },
   "dependencies": {
-    "@flowerex/shared-config": "*",
+    "@floverex/shared-config": "*",
     "axios": "^1.11.0",
     "jsonwebtoken": "^9.0.2",
     "next": "^14.2.33",

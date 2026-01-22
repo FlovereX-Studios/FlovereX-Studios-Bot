@@ -1,15 +1,17 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({
+  path: path.resolve(__dirname, "../../../.env"),
+});
 const {
   Client,
   Collection,
   GatewayIntentBits,
   Partials,
 } = require("discord.js");
-const { loadConfig } = require("@flowerex/shared-config");
-const { createLogger } = require("@flowerex/shared-logger");
-const { connectToDatabase } = require("@flowerex/shared-mongo");
+const { loadConfig } = require("@floverex/shared-config");
+const { createLogger } = require("@floverex/shared-logger");
+const { connectToDatabase } = require("@floverex/shared-mongo");
 const fs = require("fs");
-const path = require("path");
 
 const config = loadConfig();
 const logger = createLogger("FlovereX Studios Bot");
@@ -18,12 +20,13 @@ const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildMessageReactions,
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.DirectMessages,
     GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.GuildMembers,
   ],
-  partials: [Partials.Channel],
+  partials: [Partials.Channel, Partials.Message, Partials.Reaction],
 });
 
 // Attach collections

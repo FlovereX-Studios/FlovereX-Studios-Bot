@@ -128,3 +128,12 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+# Internal documentation (proprietary - keep private)
+LEVELS_SYSTEM.md
+LEVELS_QUICK_REFERENCE.md
+INTEGRATION_GUIDE.md
+IMPLEMENTATION_SUMMARY.md
+DEPLOYMENT_CHECKLIST.md
+ARCHITECTURE_DIAGRAMS.md
+README_LEVELS.md
+COMPLETION_REPORT.md

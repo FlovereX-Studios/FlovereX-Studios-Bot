@@ -1,5 +1,5 @@
 {
-  "name": "@flowerex/api",
+  "name": "@floverex/api",
   "version": "0.1.0",
   "private": true,
   "type": "commonjs",
@@ -10,10 +10,10 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@flowerex/shared-config": "*",
-    "@flowerex/shared-logger": "*",
-    "@flowerex/shared-mongo": "*",
-    "@flowerex/data-models": "*",
+    "@floverex/shared-config": "*",
+    "@floverex/shared-logger": "*",
+    "@floverex/shared-mongo": "*",
+    "@floverex/data-models": "*",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",

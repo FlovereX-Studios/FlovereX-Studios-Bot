@@ -1,6 +1,6 @@
 const express = require("express");
-const { createRobloxBridge } = require("@flowerex/roblox-bridge");
-const { createLogger } = require("@flowerex/shared-logger");
+const { createRobloxBridge } = require("@floverex/roblox-bridge");
+const { createLogger } = require("@floverex/shared-logger");
 
 const router = express.Router();
 const bridge = createRobloxBridge();
@@ -34,7 +34,7 @@ router.post("/topics/:topic", async (req, res, next) => {
     if (!result.success) {
       logger.warn(
         { topic, error: result.error },
-        "Roblox topic publish unsuccessful"
+        "Roblox topic publish unsuccessful",
       );
       return res
         .status(502)

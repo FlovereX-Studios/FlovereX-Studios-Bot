@@ -5,12 +5,13 @@ require("dotenv").config({
 });
 const express = require("express");
 const cors = require("cors");
-const { loadConfig } = require("@flowerex/shared-config");
-const { createLogger } = require("@flowerex/shared-logger");
-const { connectToDatabase, getConnection } = require("@flowerex/shared-mongo");
+const { loadConfig } = require("@floverex/shared-config");
+const { createLogger } = require("@floverex/shared-logger");
+const { connectToDatabase, getConnection } = require("@floverex/shared-mongo");
 const moderationRoutes = require("./routes/moderation");
 const eventRoutes = require("./routes/events");
 const robloxRoutes = require("./routes/roblox");
+const levelsRoutes = require("./routes/levels");
 const { createAuthMiddleware } = require("./middleware/auth");
 
 const config = loadConfig();
@@ -54,6 +55,7 @@ async function startServer() {
   app.use("/api/moderation", moderationRoutes);
   app.use("/api/events", eventRoutes);
   app.use("/api/roblox", robloxRoutes);
+  app.use("/api/levels", levelsRoutes);
 
   app.get("/health", (req, res) => {
     res.json({

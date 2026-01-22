@@ -1,16 +1,3 @@
-// Copyright 2025 _kazuzu
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 const {
   SlashCommandBuilder,
   EmbedBuilder,
@@ -21,6 +8,7 @@ const {
   ChannelType,
 } = require("discord.js");
 const Settings = require("../../schemas/settings");
+const { DEFAULT_WELCOME_TEMPLATE } = require("../../utils/welcome");
 
 function mainPanelEmbed(settings) {
   // Format auto-roles list
@@ -28,6 +16,16 @@ function mainPanelEmbed(settings) {
     settings.autoRoles?.length > 0
       ? settings.autoRoles.map((id) => `<@&${id}>`).join("\n")
       : "None";
+
+  const templateSource = settings.welcomeMessage ?? DEFAULT_WELCOME_TEMPLATE;
+  const sanitizedTemplate = templateSource.replace(/`/g, "ˋ");
+  const snippet =
+    sanitizedTemplate.length > 180
+      ? `${sanitizedTemplate.slice(0, 177)}...`
+      : sanitizedTemplate;
+  const templatePreview = `\n\n${
+    settings.welcomeMessage ? "Custom template:" : "Default template:"
+  }\n\u0060\u0060\u0060\n${snippet}\n\u0060\u0060\u0060`;
 
   return new EmbedBuilder()
     .setTitle("Bot Settings Panel")
@@ -45,7 +43,16 @@ function mainPanelEmbed(settings) {
         name: "Auto-Roles",
         value: `Auto-assigned roles when users join:\n${autoRolesList}`,
         inline: false,
-      }
+      },
+      {
+        name: "Welcome Messages",
+        value: `Enabled: **${
+          settings.welcomeEnabled ? "Yes" : "No"
+        }**\nChannel: ${
+          settings.welcomeChannel ? `<#${settings.welcomeChannel}>` : "❓"
+        }${templatePreview}`,
+        inline: false,
+      },
     );
 }
 
@@ -56,6 +63,12 @@ function mainPanelComponents(settings) {
       .setCustomId("toggle_logging")
       .setLabel(settings.loggingEnabled ? "✅ Logging" : "❌ Logging")
       .setStyle(ButtonStyle.Secondary)
+      .setEmoji("📜"),
+    new ButtonBuilder()
+      .setCustomId("toggle_welcome")
+      .setLabel(settings.welcomeEnabled ? "✅ Welcome" : "❌ Welcome")
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji("👋"),
   );
 
   // Logging channel selection (1 row)
@@ -65,7 +78,16 @@ function mainPanelComponents(settings) {
       .setPlaceholder("Select a logging channel…")
       .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
       .setMinValues(1)
-      .setMaxValues(1)
+      .setMaxValues(1),
+  );
+
+  const welcomeChannelSelect = new ActionRowBuilder().addComponents(
+    new ChannelSelectMenuBuilder()
+      .setCustomId("set_welcomeChannel")
+      .setPlaceholder("Select a welcome channel…")
+      .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+      .setMinValues(1)
+      .setMaxValues(1),
   );
 
   // Action buttons (1 row)
@@ -76,11 +98,14 @@ function mainPanelComponents(settings) {
       .setStyle(ButtonStyle.Primary)
       .setEmoji("👥"),
     new ButtonBuilder()
+      .setCustomId("edit_welcome_message")
+      .setLabel("Edit Welcome Message")
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji("📝"),
+    new ButtonBuilder()
       .setLabel("Documentation")
-      .setURL(
-        "https://freddys-frozen-custard-discord-b.gitbook.io/freddys-frozen-custard-discord-bot-docs/"
-      )
-      .setStyle(ButtonStyle.Link)
+      .setURL("https://github.com/FlovereX/floverexstudiosdiscordbot")
+      .setStyle(ButtonStyle.Link),
   );
 
   // Current settings display
@@ -90,11 +115,17 @@ function mainPanelComponents(settings) {
       .setLabel("Current Settings")
       .setStyle(ButtonStyle.Secondary)
       .setEmoji("ℹ️")
-      .setDisabled(true)
+      .setDisabled(true),
   );
 
   // Combine all rows, ensuring we never exceed 5
-  const rows = [toggleRow, logChannelSelect, actionRow, settingsInfo];
+  const rows = [toggleRow, logChannelSelect];
+
+  if (settings.welcomeEnabled) {
+    rows.push(welcomeChannelSelect);
+  }
+
+  rows.push(actionRow, settingsInfo);
 
   return rows;
 }

@@ -1,6 +1,5 @@
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
-import { loadConfig } from "@flowerex/shared-config";
 
 export const SESSION_COOKIE_NAME = "flowerex_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 6; // 6 hours
@@ -13,10 +12,12 @@ export interface SessionPayload {
   expiresAt: number;
 }
 
-const config = loadConfig();
-const sessionSecret = config.dashboardSessionSecret;
+// Get session secret from environment directly to avoid config validation issues in dev
+const sessionSecret =
+  process.env.DASHBOARD_SESSION_SECRET ||
+  (process.env.NODE_ENV === "development" ? "dev-secret" : "");
 
-if (!sessionSecret) {
+if (!sessionSecret && process.env.NODE_ENV !== "development") {
   // eslint-disable-next-line no-console
   console.warn("Dashboard session secret missing; authentication will fail.");
 }
@@ -51,7 +52,7 @@ export function getSession(): SessionPayload | null {
 }
 
 export function createSessionCookie(value: string) {
-  const secure = config.nodeEnv === "production";
+  const secure = process.env.NODE_ENV === "production";
   return {
     name: SESSION_COOKIE_NAME,
     value,
@@ -64,7 +65,7 @@ export function createSessionCookie(value: string) {
 }
 
 export function destroySessionCookie() {
-  const secure = config.nodeEnv === "production";
+  const secure = process.env.NODE_ENV === "production";
   return {
     name: SESSION_COOKIE_NAME,
     value: "",
