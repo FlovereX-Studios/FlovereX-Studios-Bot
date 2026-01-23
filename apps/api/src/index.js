@@ -100,7 +100,13 @@ async function startServer() {
     next();
   });
 
-  app.use("/api", authMiddleware);
+  // Bypass auth for Roblox OAuth callback (must be publicly reachable)
+  app.use("/api", (req, res, next) => {
+    if (req.path.startsWith("/auth/roblox")) {
+      return next();
+    }
+    return authMiddleware(req, res, next);
+  });
 
   app.use("/api/moderation", moderationRoutes);
   app.use("/api/events", eventRoutes);
