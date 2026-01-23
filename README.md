@@ -1,197 +1,196 @@
-<!--
- floverexstudiosdiscordbot
- 
- Copyright 2026 FlovereX Studios All Right Reserved
- 
- You are strictly prohibited from:
- 
- Copying or redistributing this code.
- Using this code in your own projects (private or commercial).
- Modifying this code and claiming it as your own.
- Permission to use this software is granted only to specific clients under a written contract.
- 
- To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
--->
+# FlovereX Studios Bot
 
-## ⚠️ LICENSE & TRANSPARENCY NOTICE
+A comprehensive Discord moderation and community management platform with automated enforcement, audit logging, and live dashboard.
 
-This repository is PUBLIC for TRANSPARENCY and SECURITY AUDITING PURPOSES ONLY.
+## ⚠️ License & Transparency Notice
 
-To ensure users that their data is safe and that no malicious code is present, the source code is visible. However, this code is NOT Open Source.
+**This repository is PUBLIC for transparency and security auditing purposes only.**
 
-Copyright (c) 2026 FlovereX Studios. All Rights Reserved.
+The source code is visible to ensure users that their data is safe and no malicious code is present. However, **this code is NOT open source.**
+
+**Copyright © 2026 FlovereX Studios. All Rights Reserved.**
 
 You are strictly prohibited from:
 
-Copying or redistributing this code.
-Using this code in your own projects (private or commercial).
-Modifying this code and claiming it as your own.
-Permission to use this software is granted only to specific clients under a written contract. To purchase a license or host this bot, contact FlovereX Studios.
+- Copying or redistributing this code
+- Using this code in your own projects (private or commercial)
+- Modifying this code and claiming it as your own
 
-## 💡 FlovereX Studios Bot Workspace
+Permission to use this software is granted only to specific clients under written contract. To purchase a license, contact: **hello@floverex.dev**
 
-This repository is a multi-service workspace managed from the repo root with npm scripts. Services live under `apps/` and share utility packages under `packages/`.
+---
 
-### Available Apps
+## Features
 
-- `@floverex/bot` – Discord bot service (discord.js v14)
-- `@floverex/api` – Express API for dashboards, moderation tooling, and integrations
-- `@floverex/dashboard` – Next.js control center for moderation & live ops
-- `@floverex/worker` – Schedule processor & automation bridge
+- **Automated Moderation** - Spam detection, link filtering, mention flood protection
+- **Strike System** - Progressive enforcement with automatic escalation
+- **Audit Logging** - Complete moderation history with API sync
+- **Dashboard** - Next.js control center for moderation, analytics, and configuration
+- **Roblox Integration** - Sync Discord roles with Roblox groups via worker service
+- **Custom Commands** - Slash command framework with permission controls
+- **Level System** - XP-based ranking and rewards
 
-### Environment Keys (root `.env`)
+## Architecture
 
-| Key                        | Description                                        |
-| -------------------------- | -------------------------------------------------- |
-| `DISCORD_TOKEN`            | Bot token for gateway/login                        |
-| `CLIENT_ID`                | Discord application client ID                      |
-| `DATABASE_URI`             | MongoDB connection string shared by services       |
-| `API_PORT`                 | Port for the API service (default `3001`)          |
-| `API_BASE_URL`             | External base URL for API (dashboard + bot use it) |
-| `API_SERVICE_TOKEN`        | Bearer token required by API routes                |
-| `DISCORD_REDIRECT_URI`     | OAuth callback URL for the dashboard               |
-| `DISCORD_CLIENT_SECRET`    | Discord OAuth client secret                        |
-| `DASHBOARD_SESSION_SECRET` | JWT signing secret for dashboard sessions          |
-| `ROBLOX_API_KEY`           | Roblox Messaging Service API key                   |
-| `ROBLOX_UNIVERSE_ID`       | Roblox universe ID targeted by automation          |
-| `ROBLOX_GROUP_ID`          | Roblox group ID for roster lookups                 |
-
-### Service Runners
+**Monorepo** with multiple services and shared packages:
 
 ```
-npm run dev:bot            # Discord bot (watch mode)
-npm run start:bot          # Bot production start
-npm run dev:api            # API with nodemon
-npm run start:api          # API production start
-npm run dev:dashboard      # Next.js dashboard (localhost:3000)
-npm run build:dashboard    # Production build of dashboard
-npm run start:dashboard    # Start dashboard in production mode
-npm run start:worker       # Launch schedule/automation worker
+apps/
+  ├── bot/          # Discord.js v14 bot service
+  ├── api/          # Express REST API
+  ├── dashboard/    # Next.js dashboard
+  └── worker/       # Automation/scheduling service
+
+packages/
+  ├── shared-config/    # Environment validation
+  ├── shared-logger/    # Logging utilities
+  ├── shared-mongo/     # MongoDB connection
+  ├── data-models/      # Mongoose schemas
+  └── roblox-bridge/    # Roblox integration
 ```
 
-> ℹ️ Run these commands from the repository root. Each script proxies into the correct app using `npm --prefix …`.
+## Quick Start
 
-All services expect the root `.env` file to be populated. The worker and API share the same Mongo connection via `@floverex/shared-mongo`.
+### Prerequisites
 
-### Running the Dashboard & API Together
+- Node.js ≥ 20.11.0
+- npm ≥ 10.0.0
+- MongoDB instance
+- Discord bot application
 
-The dashboard relies on the REST endpoints provided by `@floverex/api` for authentication, moderation data, and event streaming. Start the API before launching the dashboard.
+### Installation
 
-1. Populate `.env` at the repo root with the keys in the table above. At minimum for local dev:
-   - `DISCORD_TOKEN`, `CLIENT_ID`, `DATABASE_URI`
-   - `API_SERVICE_TOKEN` (any random string; dashboard uses it when calling the API)
-   - `API_BASE_URL` (optional — defaults to `http://localhost:${API_PORT}`)
-   - `DASHBOARD_SESSION_SECRET`
-2. From the repo root, start the API:
-   ```bash
-   npm run dev:api   # or npm run start:api
-   ```
-3. In a new terminal, start the dashboard:
-   ```bash
-   npm run dev:dashboard
-   ```
-   This runs Next.js at `http://localhost:3000`.
-4. For production mode, build then start:
-   ```bash
-   npm run build:dashboard
-   npm run start:dashboard
-   ```
-
-If the dashboard cannot reach the API you will see warnings in the console (check `apps/dashboard/src/lib/api.ts`). Ensure the API terminal shows "API listening on port …" and that `API_BASE_URL` points to it.
-
-### Common Commands
-
-```
-# Install (from repo root)
+```bash
+# Clone and install
+git clone https://github.com/FlovereX/floverexstudiosdiscordbot.git
+cd floverexstudiosdiscordbot
 npm install
 
-# Bot service
-npm run dev:bot
-npm run start:bot
+# Configure environment
+cp .env.example .env
+# Edit .env with your credentials
+
+# Deploy slash commands
 npm run deploy:bot
 
-# API service
-npm run dev:api
-npm run start:api
+# Start services
+npm run dev:bot        # Discord bot
+npm run dev:api        # API server
+npm run dev:dashboard  # Dashboard
 ```
 
-Environment variables live in `.env` at the repo root and are shared across services via the `@floverex/shared-config` package. See the table above for required keys.
+### Required Environment Variables
 
-### Shared Packages
+Create `.env` in the repository root:
 
-- `@floverex/shared-config` – Joi-backed environment validation and normalized config object.
-- `@floverex/shared-logger` – Pino logger factory with pretty output in development.
-- `@floverex/shared-mongo` – Singleton MongoDB connection helper used by bot/API services.
+```env
+# Discord
+DISCORD_TOKEN=your_bot_token
+CLIENT_ID=your_client_id
 
-## 💡 FlovereX Studios Bot Command Management
+# Database
+DATABASE_URI=mongodb://localhost:27017/floverex
 
-- **Slash commands are registered via `npm run deploy:bot` only.**
-- Never register slash commands in runtime code (`src/bot.js`, handlers, etc).
-- Always restart the bot after deploying commands to Discord.
-- Keep secrets in `.env` — never commit tokens!
+# API & Dashboard
+API_SERVICE_TOKEN=generate_random_token
+DASHBOARD_SESSION_SECRET=generate_random_secret
+DISCORD_CLIENT_SECRET=your_oauth_secret
+```
 
-### 🚀 Updating Slash Commands
+See [docs/SETUP.md](docs/SETUP.md) for complete environment variable reference.
 
-1. Edit or add command files in `apps/bot/src/commands/`
-2. Run:
+## Development Commands
 
-   ```bash
-   npm run deploy:bot
-   ```
+All commands run from repository root:
 
-3. Restart the bot with:
+```bash
+# Bot
+npm run dev:bot          # Development mode with watch
+npm run deploy:bot       # Register slash commands with Discord
 
-   ```bash
-   npm run dev:bot
-   ```
+# API
+npm run dev:api          # Development mode with nodemon
+npm run start:api        # Production mode
 
-   or
+# Dashboard
+npm run dev:dashboard    # Development mode with hot reload
+npm run build:dashboard  # Production build
 
-   ```bash
-   npm run start:bot
-   ```
+# Worker
+npm run start:worker     # Automation/scheduling service
+```
 
-_Contribute cleanly, deploy safely, and keep FlovereX Studios Bot scalable!_
+## Documentation
+
+- **[Setup Guide](docs/SETUP.md)** - Complete installation and configuration
+- **[Development Guide](docs/DEVELOPMENT.md)** - Development workflows and best practices
+- **[Contributing Guide](docs/CONTRIBUTING.md)** - Contribution guidelines and code standards
+
+### Feature Documentation
+
+- [Escalation System](docs/ESCALATION_README.md) - Automated strike enforcement
+- [Levels System](docs/LEVELS_README.md) - XP and ranking features
+- [Verification Flow](docs/VERIFICATION_README.md) - User verification system
+
+## Key Workflows
+
+### Adding a Slash Command
+
+1. Create command file in `apps/bot/src/commands/{category}/`
+2. Run `npm run deploy:bot`
+3. Restart bot with `npm run dev:bot`
+
+### Adding an API Endpoint
+
+1. Create route file in `apps/api/src/routes/`
+2. Register in `apps/api/src/index.js`
+3. Restart API with `npm run dev:api`
+
+### Updating the Dashboard
+
+1. Edit components in `apps/dashboard/`
+2. Build with `npm run build:dashboard`
+3. Test locally with `npm run dev:dashboard`
+
+## Project Structure
+
+```
+.
+├── apps/
+│   ├── bot/              # Discord bot
+│   │   ├── src/
+│   │   │   ├── commands/ # Slash commands
+│   │   │   ├── events/   # Event handlers
+│   │   │   └── utils/    # Helper functions
+│   ├── api/              # REST API
+│   │   └── src/routes/   # API endpoints
+│   ├── dashboard/        # Next.js dashboard
+│   │   └── app/          # App router pages
+│   └── worker/           # Scheduler service
+├── packages/             # Shared utilities
+├── docs/                 # Documentation
+└── .env                  # Environment config
+```
+
+## Security
+
+This platform implements:
+
+- Timing-safe token comparison
+- Permission hierarchy validation
+- Race condition prevention
+- Input validation and sanitization
+- Audit logging for all actions
+
+See [SECURITY_FIXES.md](SECURITY_FIXES.md) for security implementation details.
+
+## Support
+
+For licensing, custom development, or support:
+
+- Email: **hello@floverex.dev**
+- GitHub: **@FlovereX**
 
 ---
 
-## 🧑‍💻 Contributor Checklist
-
-- Never add REST deploy logic to bot runtime or handlers
-- Place new slash commands in `apps/bot/src/commands/` (organized by folder as needed)
-- Use `.env` for secrets (`DISCORD_TOKEN`, etc)
-- Run `npm run deploy:bot` after changing command files
-- Restart bot after deploying commands
-- Commit only code, **never** `.env` or `node_modules/`
-- Test new/updated commands in Discord after deployment
-
----
-
-## ❓ Frequently Asked Questions
-
-**Q: Why do we use `npm run deploy:bot` instead of registering commands at startup?**
-A: This prevents duplicate commands, accidental API spam, and keeps the bot startup fast and reliable. Registering only on command change is best practice for production bots.
-
-**Q: What if I get duplicate commands?**
-A: Clear all commands globally using the deploy script (it wipes then registers). Wait up to 1 hour for Discord to sync.
-
-**Q: How do I add a new slash command?**
-A: Add a new JS file to `apps/bot/src/commands/`, run `npm run deploy:bot`, restart the bot.
-
-**Q: I changed command logic but not the command’s signature—do I need to redeploy?**
-A: No! Only redeploy when the command’s name, description, or options (the slash command “shape”) changes. Logic-only updates just need a bot restart.
-
-**Q: What about prefix (`?`) commands?**
-A: Prefix commands are handled at runtime and don’t need to be registered with Discord.
-
----
-
-## 🛡️ Security Tips
-
-- Keep your `.env` file out of git
-- Use a bot token with the minimum scopes needed
-- Rotate tokens if you suspect compromise
-
-```
-Contribute cleanly, deploy safely, and keep FlovereX Studios Bot scalable!
-```
+**Built with ❤️ by FlovereX Studios**
