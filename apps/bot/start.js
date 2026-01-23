@@ -1,14 +1,14 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const path = require("path");
@@ -23,7 +23,11 @@ const DEPLOY = path.join(__dirname, "deploy-commands.js");
 const BOT = path.join(__dirname, "src", "bot.js");
 
 // Env-driven flags (so you don't hardcode IDs here)
-const TARGET_GUILD = process.env.DEPLOY_GUILD_ID || ""; // e.g. "123456789012345678"
+const TARGET_GUILD =
+  process.env.DEPLOY_GUILD_ID ||
+  process.env.SUPPORT_GUILD_ID ||
+  process.env.PRIORITY_GUILDS ||
+  "";
 const DEPLOY_GLOBAL =
   String(process.env.DEPLOY_GLOBAL || "").toLowerCase() === "true";
 const DEPLOY_CLEAR =
