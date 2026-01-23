@@ -328,6 +328,7 @@ module.exports = {
           "toggle_welcome",
           "set_logChannel",
           "set_welcomeChannel",
+          "set_verifiedRole",
           "edit_welcome_message",
         ];
 
