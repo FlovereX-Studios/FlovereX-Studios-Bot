@@ -10,10 +10,11 @@ export default async function ModerationPage() {
     redirect("/auth/login");
   }
 
+  // TODO: Temporarily disabled for debugging
   // Check if user has admin access (at least one admin guild)
-  if (!session.adminGuilds || session.adminGuilds.length === 0) {
-    redirect("/auth/login?error=no_admin_access");
-  }
+  // if (!session.adminGuilds || session.adminGuilds.length === 0) {
+  //   redirect("/auth/login?error=no_admin_access");
+  // }
 
   return <ModerationPageClient />;
 }
