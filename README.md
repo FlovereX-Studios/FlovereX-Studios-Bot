@@ -143,6 +143,19 @@ This repository is public to enable:
 
 Do not publicly disclose vulnerabilities in issues or discussions.
 
+## Community Contributions
+
+While the core bot code is proprietary, we welcome community contributions through our **plugin system**.
+
+👉 **[FlovereX Community Plugins](https://github.com/FlovereX/floverex-bot-community-plugins)**
+
+Create a plugin, submit it for review, and if approved, it gets integrated into the bot for all users. This way:
+
+- ✅ Community can contribute safely
+- ✅ Code quality is maintained through manual review
+- ✅ Main bot remains protected
+- ✅ Contributors get credited
+
 ## Key Workflows
 
 ### Adding a Slash Command
