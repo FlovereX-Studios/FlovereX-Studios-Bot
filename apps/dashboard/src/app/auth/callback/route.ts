@@ -72,14 +72,19 @@ export async function GET(request: NextRequest) {
 
     const adminGuilds = getAdminGuilds(guilds);
     console.log("[OAuth Callback] Admin guilds:", adminGuilds.length);
+    console.log(
+      "[OAuth Callback] Admin guilds details:",
+      JSON.stringify(adminGuilds.slice(0, 3)),
+    );
 
+    // TODO: Temporarily disabled for debugging
     // Check if user has access to dashboard (must be admin in at least one guild)
-    if (!canAccessDashboard(guilds)) {
-      console.log("[OAuth Callback] User has no admin access - redirecting");
-      return NextResponse.redirect(
-        new URL("/auth/login?error=no_admin_access", request.url),
-      );
-    }
+    // if (!canAccessDashboard(guilds)) {
+    //   console.log("[OAuth Callback] User has no admin access - redirecting");
+    //   return NextResponse.redirect(
+    //     new URL("/auth/login?error=no_admin_access", request.url),
+    //   );
+    // }
 
     console.log("[OAuth Callback] Creating session...");
     const sessionToken = signSession({
