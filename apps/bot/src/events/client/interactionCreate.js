@@ -115,6 +115,78 @@ function autoRolesComponents(settings, guild) {
   return rows;
 }
 
+// Verified Roles Panel (same pattern as auto-roles)
+function verifiedRolesEmbed(settings, guild) {
+  const list =
+    settings.verifiedRoles?.length > 0
+      ? settings.verifiedRoles.map((id) => `• <@&${id}>`).join("\n")
+      : "None";
+
+  return new EmbedBuilder()
+    .setColor(0x00a86b)
+    .setTitle("✅ Verified Role Configuration")
+    .setDescription(
+      "Select which roles users receive after completing Roblox verification. Only roles below the bot's highest role can be assigned.",
+    )
+    .addFields({ name: "Current Verified Roles", value: list });
+}
+
+function verifiedRolesComponents(settings, guild) {
+  const rows = [];
+  const configured = settings.verifiedRoles || [];
+  const roleCount = guild?.roles?.cache?.size ?? 10;
+  const maxAdd = Math.max(1, Math.min(10, roleCount));
+
+  rows.push(
+    new ActionRowBuilder().addComponents(
+      new RoleSelectMenuBuilder()
+        .setCustomId("verified_roles_add")
+        .setPlaceholder("Add role(s) for verified users…")
+        .setMinValues(1)
+        .setMaxValues(maxAdd),
+    ),
+  );
+
+  if (configured.length) {
+    const options = configured
+      .map((roleId) => {
+        const role = guild?.roles.cache.get(roleId);
+        const label = role ? role.name : `Missing role (${roleId})`;
+        return {
+          label: label.slice(0, 100),
+          value: roleId,
+        };
+      })
+      .slice(0, 25);
+
+    rows.push(
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId("verified_roles_remove")
+          .setPlaceholder("Remove role(s) from verified…")
+          .setMinValues(1)
+          .setMaxValues(options.length)
+          .addOptions(options),
+      ),
+    );
+  }
+
+  const buttonRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId("verified_roles_back")
+      .setLabel("Back to Settings")
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId("verified_roles_clear")
+      .setLabel("Clear All")
+      .setStyle(ButtonStyle.Danger)
+      .setDisabled(!configured.length),
+  );
+  rows.push(buttonRow);
+
+  return rows;
+}
+
 module.exports = {
   name: "interactionCreate",
   async execute(interaction, client) {
@@ -195,6 +267,81 @@ module.exports = {
             content: hadRoles
               ? "🧹 Cleared all auto-assigned roles."
               : "No auto-roles were configured.",
+          });
+        }
+
+        // Verified Roles Handlers (same pattern)
+        if (id === "manage_verified_roles") {
+          if (!isAdmin) {
+            return interaction.reply({
+              content: "❌ Only admins can use settings.",
+              ephemeral: true,
+            });
+          }
+
+          let settings = await Settings.findOne({
+            guildId: interaction.guild.id,
+          });
+          if (!settings)
+            settings = await Settings.create({ guildId: interaction.guild.id });
+
+          const embed = verifiedRolesEmbed(settings, interaction.guild);
+          const components = verifiedRolesComponents(
+            settings,
+            interaction.guild,
+          );
+          return interaction.update({
+            embeds: [embed],
+            components,
+            content: null,
+          });
+        }
+
+        if (id === "verified_roles_back") {
+          if (!isAdmin) {
+            return interaction.reply({
+              content: "❌ Only admins can use settings.",
+              ephemeral: true,
+            });
+          }
+
+          let settings = await Settings.findOne({
+            guildId: interaction.guild.id,
+          });
+          if (!settings)
+            settings = await Settings.create({ guildId: interaction.guild.id });
+          return updateSettingsPanel(interaction, settings);
+        }
+
+        if (id === "verified_roles_clear") {
+          if (!isAdmin) {
+            return interaction.reply({
+              content: "❌ Only admins can use settings.",
+              ephemeral: true,
+            });
+          }
+
+          let settings = await Settings.findOne({
+            guildId: interaction.guild.id,
+          });
+          if (!settings)
+            settings = await Settings.create({ guildId: interaction.guild.id });
+
+          const hadRoles = settings.verifiedRoles?.length;
+          settings.verifiedRoles = [];
+          await settings.save();
+
+          const embed = verifiedRolesEmbed(settings, interaction.guild);
+          const components = verifiedRolesComponents(
+            settings,
+            interaction.guild,
+          );
+          return interaction.update({
+            embeds: [embed],
+            components,
+            content: hadRoles
+              ? "🧹 Cleared all verified roles."
+              : "No verified roles were configured.",
           });
         }
 
@@ -322,13 +469,124 @@ module.exports = {
           });
         }
 
+        // Verified Roles Add/Remove (same pattern)
+        if (interaction.isRoleSelectMenu?.() && id === "verified_roles_add") {
+          if (!isAdmin) {
+            return interaction.reply({
+              content: "❌ Only admins can manage verified roles.",
+              ephemeral: true,
+            });
+          }
+
+          let settings = await Settings.findOne({
+            guildId: interaction.guild.id,
+          });
+          if (!settings)
+            settings = await Settings.create({ guildId: interaction.guild.id });
+
+          const guild = interaction.guild;
+          const me = await guild.members.fetchMe();
+          const existing = new Set(settings.verifiedRoles || []);
+          const added = [];
+          const skipped = [];
+
+          for (const roleId of interaction.values || []) {
+            if (existing.has(roleId)) {
+              skipped.push(`• Role already configured (<@&${roleId}>)`);
+              continue;
+            }
+            const role = guild.roles.cache.get(roleId);
+            if (!role) {
+              skipped.push(`• Role missing or deleted (ID: ${roleId})`);
+              continue;
+            }
+            if (role.managed) {
+              skipped.push(`• Cannot assign managed role (${role.name})`);
+              continue;
+            }
+            if (me.roles.highest.comparePositionTo(role) <= 0) {
+              skipped.push(
+                `• ${role.name} is above my highest role; move my role higher and try again.`,
+              );
+              continue;
+            }
+
+            existing.add(roleId);
+            added.push(roleId);
+          }
+
+          settings.verifiedRoles = [...existing];
+          if (added.length) {
+            await settings.save();
+          }
+
+          const embed = verifiedRolesEmbed(settings, guild);
+          const components = verifiedRolesComponents(settings, guild);
+          const summary = [];
+          if (added.length) {
+            summary.push(
+              `✅ Added ${added
+                .map((id) => `<@&${id}>`)
+                .join(",")} to verified roles.`,
+            );
+          }
+          if (skipped.length) {
+            summary.push(`⚠️ Skipped:\n${skipped.join("\n")}`);
+          }
+
+          return interaction.update({
+            embeds: [embed],
+            components,
+            content: summary.join("\n\n") || "No changes.",
+          });
+        }
+
+        if (
+          interaction.isStringSelectMenu?.() &&
+          id === "verified_roles_remove"
+        ) {
+          if (!isAdmin) {
+            return interaction.reply({
+              content: "❌ Only admins can manage verified roles.",
+              ephemeral: true,
+            });
+          }
+
+          let settings = await Settings.findOne({
+            guildId: interaction.guild.id,
+          });
+          if (!settings)
+            settings = await Settings.create({ guildId: interaction.guild.id });
+
+          const before = settings.verifiedRoles?.length || 0;
+          const toRemove = new Set(interaction.values || []);
+          settings.verifiedRoles = (settings.verifiedRoles || []).filter(
+            (roleId) => !toRemove.has(roleId),
+          );
+
+          await settings.save();
+
+          const removed = before - (settings.verifiedRoles?.length || 0);
+          const embed = verifiedRolesEmbed(settings, interaction.guild);
+          const components = verifiedRolesComponents(
+            settings,
+            interaction.guild,
+          );
+          return interaction.update({
+            embeds: [embed],
+            components,
+            content: removed
+              ? `🗑️ Removed ${removed} role(s) from verified roles.`
+              : "⚠️ Those roles were not configured.",
+          });
+        }
+
         // --- your original settings controls ---
         const settingsControlIds = [
           "toggle_logging",
           "toggle_welcome",
           "set_logChannel",
           "set_welcomeChannel",
-          "set_verifiedRole",
           "edit_welcome_message",
         ];
 
@@ -398,25 +656,6 @@ module.exports = {
               settings.welcomeChannel = interaction.values[0];
               await settings.save();
               return updateSettingsPanel(interaction, settings);
-            }
-          }
-
-          if (interaction.isRoleSelectMenu()) {
-            if (id === "set_verifiedRole") {
-              try {
-                await interaction.deferUpdate();
-                settings.verifiedRoleId = interaction.values[0];
-                await settings.save();
-                return updateSettingsPanel(interaction, settings);
-              } catch (error) {
-                console.error("Error setting verified role:", error);
-                return interaction
-                  .followUp({
-                    content: `❌ Failed to set verified role: ${error.message}`,
-                    ephemeral: true,
-                  })
-                  .catch(() => {});
-              }
             }
           }
         }

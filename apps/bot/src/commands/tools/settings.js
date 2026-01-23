@@ -59,11 +59,11 @@ function mainPanelEmbed(settings) {
         inline: false,
       },
       {
-        name: "Verified Role",
-        value: `Auto-assigned after Roblox verification: ${
-          settings.verifiedRoleId
-            ? `<@&${settings.verifiedRoleId}>`
-            : "❌ Not set"
+        name: "Verified Roles",
+        value: `Auto-assigned after Roblox verification:\n${
+          settings.verifiedRoles?.length > 0
+            ? settings.verifiedRoles.map((id) => `<@&${id}>`).join("\n")
+            : "None"
         }`,
         inline: false,
       },
@@ -113,14 +113,6 @@ function mainPanelComponents(settings) {
       .setMaxValues(1),
   );
 
-  const verifiedRoleSelect = new ActionRowBuilder().addComponents(
-    new RoleSelectMenuBuilder()
-      .setCustomId("set_verifiedRole")
-      .setPlaceholder("Select role to assign after verification")
-      .setMinValues(1)
-      .setMaxValues(1),
-  );
-
   // Action buttons (1 row)
   const actionRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -129,14 +121,15 @@ function mainPanelComponents(settings) {
       .setStyle(ButtonStyle.Primary)
       .setEmoji("👥"),
     new ButtonBuilder()
+      .setCustomId("manage_verified_roles")
+      .setLabel("Manage Verified Roles")
+      .setStyle(ButtonStyle.Primary)
+      .setEmoji("✅"),
+    new ButtonBuilder()
       .setCustomId("edit_welcome_message")
       .setLabel("Edit Welcome Message")
       .setStyle(ButtonStyle.Secondary)
       .setEmoji("📝"),
-    new ButtonBuilder()
-      .setLabel("Documentation")
-      .setURL("https://github.com/FlovereX/floverexstudiosdiscordbot")
-      .setStyle(ButtonStyle.Link),
   );
 
   // Current settings display
@@ -150,7 +143,7 @@ function mainPanelComponents(settings) {
   );
 
   // Combine all rows, ensuring we never exceed 5
-  const rows = [toggleRow, logChannelSelect, verifiedRoleSelect];
+  const rows = [toggleRow, logChannelSelect];
 
   if (settings.welcomeEnabled) {
     rows.push(welcomeChannelSelect);
