@@ -1,14 +1,14 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const {
@@ -402,9 +402,20 @@ module.exports = {
 
           if (interaction.isRoleSelectMenu()) {
             if (id === "set_verifiedRole") {
-              settings.verifiedRoleId = interaction.values[0];
-              await settings.save();
-              return updateSettingsPanel(interaction, settings);
+              try {
+                await interaction.deferUpdate();
+                settings.verifiedRoleId = interaction.values[0];
+                await settings.save();
+                return updateSettingsPanel(interaction, settings);
+              } catch (error) {
+                console.error("Error setting verified role:", error);
+                return interaction
+                  .followUp({
+                    content: `❌ Failed to set verified role: ${error.message}`,
+                    ephemeral: true,
+                  })
+                  .catch(() => {});
+              }
             }
           }
         }
