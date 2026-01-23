@@ -1,14 +1,14 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 import jwt from "jsonwebtoken";
@@ -17,34 +17,40 @@ import { cookies } from "next/headers";
 export const SESSION_COOKIE_NAME = "flowerex_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 6; // 6 hours
 
+export interface AdminGuild {
+  id: string;
+  name: string;
+  icon: string | null;
+}
+
 export interface SessionPayload {
   userId: string;
   username: string;
   avatar: string | null;
   accessToken: string;
   expiresAt: number;
+  adminGuilds: AdminGuild[]; // Guilds where user has admin permissions
 }
 
 // Get session secret from environment directly to avoid config validation issues in dev
 const sessionSecret =
   process.env.DASHBOARD_SESSION_SECRET ||
-  (process.env.NODE_ENV === "development" ? "dev-secret-do-not-use-in-production" : "");
+  (process.env.NODE_ENV === "development"
+    ? "dev-secret-do-not-use-in-production"
+    : "");
 
 if (!sessionSecret && process.env.NODE_ENV !== "development") {
   // eslint-disable-next-line no-console
   console.error(
-    "FATAL: Dashboard session secret missing (DASHBOARD_SESSION_SECRET). Authentication cannot work."
+    "FATAL: Dashboard session secret missing (DASHBOARD_SESSION_SECRET). Authentication cannot work.",
   );
   process.exit(1);
 }
 
-if (
-  process.env.NODE_ENV === "production" &&
-  sessionSecret.length < 32
-) {
+if (process.env.NODE_ENV === "production" && sessionSecret.length < 32) {
   // eslint-disable-next-line no-console
   console.warn(
-    "WARNING: Session secret should be at least 32 characters in production."
+    "WARNING: Session secret should be at least 32 characters in production.",
   );
 }
 
@@ -80,7 +86,10 @@ export function getSession(): SessionPayload | null {
 export function createSessionCookie(value: string) {
   const secure = process.env.NODE_ENV === "production";
   // Use "strict" in production, "lax" in development for better security
-  const sameSite = process.env.NODE_ENV === "production" ? ("strict" as const) : ("lax" as const);
+  const sameSite =
+    process.env.NODE_ENV === "production"
+      ? ("strict" as const)
+      : ("lax" as const);
   return {
     name: SESSION_COOKIE_NAME,
     value,
@@ -94,7 +103,10 @@ export function createSessionCookie(value: string) {
 
 export function destroySessionCookie() {
   const secure = process.env.NODE_ENV === "production";
-  const sameSite = process.env.NODE_ENV === "production" ? ("strict" as const) : ("lax" as const);
+  const sameSite =
+    process.env.NODE_ENV === "production"
+      ? ("strict" as const)
+      : ("lax" as const);
   return {
     name: SESSION_COOKIE_NAME,
     value: "",

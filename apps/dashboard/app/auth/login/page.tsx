@@ -1,19 +1,33 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 "use client";
 
-export default function LoginPage() {
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+
+function LoginForm() {
+  const searchParams = useSearchParams();
+  const error = searchParams.get("error");
+
+  const errorMessages: Record<string, string> = {
+    denied: "You denied Discord authorization.",
+    missing_code: "Authorization code missing.",
+    oauth_failed: "OAuth authentication failed. Please try again.",
+    no_admin_access:
+      "You must be an administrator in at least one server to access this dashboard.",
+  };
+
   const handleDiscordLogin = () => {
     // Discord OAuth URL (set these in your .env)
     const clientId = process.env.NEXT_PUBLIC_CLIENT_ID || "";
@@ -35,6 +49,12 @@ export default function LoginPage() {
         <h1 style={styles.title}>FlovereX Studios</h1>
         <p style={styles.subtitle}>Dashboard Control Center</p>
 
+        {error && (
+          <div style={styles.error}>
+            ⚠️ {errorMessages[error] || "An error occurred"}
+          </div>
+        )}
+
         <button
           onClick={handleDiscordLogin}
           style={styles.button}
@@ -49,10 +69,19 @@ export default function LoginPage() {
         </button>
 
         <p style={styles.note}>
-          This dashboard requires Discord authentication.
+          This dashboard requires Discord authentication and administrator
+          permissions.
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div style={styles.container}>Loading...</div>}>
+      <LoginForm />
+    </Suspense>
   );
 }
 
@@ -103,5 +132,15 @@ const styles = {
     fontSize: "12px",
     marginTop: "20px",
     margin: "20px 0 0 0",
+  } as const,
+  error: {
+    background: "#e74c3c33",
+    border: "1px solid #e74c3c",
+    color: "#e74c3c",
+    padding: "12px",
+    borderRadius: "8px",
+    fontSize: "14px",
+    marginBottom: "20px",
+    margin: "0 0 20px 0",
   } as const,
 };
