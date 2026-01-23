@@ -124,13 +124,24 @@ npm run start:worker     # Automation/scheduling service
 
 - **[Setup Guide](docs/SETUP.md)** - Complete installation and configuration
 - **[Development Guide](docs/DEVELOPMENT.md)** - Development workflows and best practices
-- **[Contributing Guide](docs/CONTRIBUTING.md)** - Contribution guidelines and code standards
 
 ### Feature Documentation
 
 - [Escalation System](docs/ESCALATION_README.md) - Automated strike enforcement
 - [Levels System](docs/LEVELS_README.md) - XP and ranking features
 - [Verification Flow](docs/VERIFICATION_README.md) - User verification system
+
+## Security & Auditing
+
+This repository is public to enable:
+
+- ✅ **Security audits** - Review code for vulnerabilities
+- ✅ **Transparency** - Understand bot functionality
+- ✅ **Accountability** - Verify safe data handling
+
+**Security issues** should be reported to: **security@floverex.dev**
+
+Do not publicly disclose vulnerabilities in issues or discussions.
 
 ## Key Workflows
 
