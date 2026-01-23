@@ -54,22 +54,20 @@ export function ModerationPageClient() {
   };
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto mt-8">
+    <div className="flex flex-col gap-6 w-full max-w-7xl">
       {/* Filter Panel */}
-      <div className="bg-[#23272f] border border-[#31343b] rounded-lg shadow p-6">
-        <h2 className="text-lg font-bold text-white mb-4 tracking-wide">
-          Filters
-        </h2>
+      <div className="card">
+        <h2 className="text-base font-semibold text-white mb-4">Filters</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Action Filter */}
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-slate-300 mb-2">
+            <label className="text-xs font-medium text-gray-400 mb-2">
               Action Type
             </label>
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="px-3 py-2 bg-[#1e2328] border border-[#31343b] rounded text-white text-sm focus:outline-none focus:border-blue-500"
+              className="px-3 py-2 bg-[#0a0a0a] border border-[#2a2a2a] rounded-md text-white text-sm focus:outline-none focus:border-gray-600 transition-colors"
             >
               <option value="">All actions</option>
               <option value="ban">Ban</option>
@@ -82,13 +80,13 @@ export function ModerationPageClient() {
 
           {/* Status Filter */}
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-slate-300 mb-2">
+            <label className="text-xs font-medium text-gray-400 mb-2">
               Status
             </label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 bg-[#1e2328] border border-[#31343b] rounded text-white text-sm focus:outline-none focus:border-blue-500"
+              className="px-3 py-2 bg-[#0a0a0a] border border-[#2a2a2a] rounded-md text-white text-sm focus:outline-none focus:border-gray-600 transition-colors"
             >
               <option value="">All statuses</option>
               <option value="active">Active</option>
@@ -99,7 +97,7 @@ export function ModerationPageClient() {
 
           {/* User ID Filter */}
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-slate-300 mb-2">
+            <label className="text-xs font-medium text-gray-400 mb-2">
               User ID
             </label>
             <input
@@ -107,33 +105,33 @@ export function ModerationPageClient() {
               value={userIdFilter}
               onChange={(e) => setUserIdFilter(e.target.value)}
               placeholder="Enter Discord ID..."
-              className="px-3 py-2 bg-[#1e2328] border border-[#31343b] rounded text-white text-sm focus:outline-none focus:border-blue-500"
+              className="px-3 py-2 bg-[#0a0a0a] border border-[#2a2a2a] rounded-md text-white text-sm focus:outline-none focus:border-gray-600 transition-colors placeholder-gray-600"
             />
           </div>
 
           {/* Start Date */}
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-slate-300 mb-2">
+            <label className="text-xs font-medium text-gray-400 mb-2">
               Start Date
             </label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="px-3 py-2 bg-[#1e2328] border border-[#31343b] rounded text-white text-sm focus:outline-none focus:border-blue-500"
+              className="px-3 py-2 bg-[#0a0a0a] border border-[#2a2a2a] rounded-md text-white text-sm focus:outline-none focus:border-gray-600 transition-colors"
             />
           </div>
 
           {/* End Date */}
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-slate-300 mb-2">
+            <label className="text-xs font-medium text-gray-400 mb-2">
               End Date
             </label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="px-3 py-2 bg-[#1e2328] border border-[#31343b] rounded text-white text-sm focus:outline-none focus:border-blue-500"
+              className="px-3 py-2 bg-[#0a0a0a] border border-[#2a2a2a] rounded-md text-white text-sm focus:outline-none focus:border-gray-600 transition-colors"
             />
           </div>
         </div>
@@ -142,7 +140,7 @@ export function ModerationPageClient() {
         <div className="mt-4">
           <button
             onClick={handleReset}
-            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white text-sm rounded font-medium transition-colors"
+            className="px-4 py-2 bg-[#1a1a1a] hover:bg-[#242424] border border-[#2a2a2a] hover:border-gray-600 text-white text-sm rounded-md font-medium transition-all"
           >
             Reset Filters
           </button>
@@ -150,30 +148,28 @@ export function ModerationPageClient() {
       </div>
 
       {/* Moderation Queue */}
-      <div className="bg-[#23272f] border border-[#31343b] rounded-lg shadow p-6">
-        <h1 className="text-2xl font-bold text-white mb-1 tracking-wide">
-          Moderation Queue
-        </h1>
-        <p className="text-slate-400 mb-4 text-sm">
+      <div className="card">
+        <h1 className="text-xl font-bold text-white mb-1">Moderation Queue</h1>
+        <p className="text-gray-500 mb-6 text-sm">
           {loading
             ? "Loading cases..."
             : `${cases.length} case${cases.length !== 1 ? "s" : ""} found`}
         </p>
 
         {error ? (
-          <div className="mt-8 text-center">
-            <h3 className="text-xl font-semibold text-white mb-2">
+          <div className="mt-8 text-center py-12">
+            <h3 className="text-lg font-semibold text-white mb-2">
               Unable to load cases
             </h3>
-            <p className="text-slate-400">{error}</p>
+            <p className="text-gray-500">{error}</p>
           </div>
         ) : loading ? (
-          <div className="mt-8 text-center">
-            <p className="text-slate-400">Loading cases...</p>
+          <div className="mt-8 text-center py-12">
+            <p className="text-gray-500">Loading cases...</p>
           </div>
         ) : cases.length === 0 ? (
-          <div className="mt-8 text-center">
-            <p className="text-slate-400">
+          <div className="mt-8 text-center py-12">
+            <p className="text-gray-500">
               No cases found matching your filters.
             </p>
           </div>
