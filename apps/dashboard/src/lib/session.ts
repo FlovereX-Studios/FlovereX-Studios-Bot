@@ -85,11 +85,8 @@ export function getSession(): SessionPayload | null {
 
 export function createSessionCookie(value: string) {
   const secure = process.env.NODE_ENV === "production";
-  // Use "strict" in production, "lax" in development for better security
-  const sameSite =
-    process.env.NODE_ENV === "production"
-      ? ("strict" as const)
-      : ("lax" as const);
+  // Use "lax" for better compatibility with OAuth redirects
+  const sameSite = "lax" as const;
   return {
     name: SESSION_COOKIE_NAME,
     value,
@@ -103,10 +100,7 @@ export function createSessionCookie(value: string) {
 
 export function destroySessionCookie() {
   const secure = process.env.NODE_ENV === "production";
-  const sameSite =
-    process.env.NODE_ENV === "production"
-      ? ("strict" as const)
-      : ("lax" as const);
+  const sameSite = "lax" as const;
   return {
     name: SESSION_COOKIE_NAME,
     value: "",
