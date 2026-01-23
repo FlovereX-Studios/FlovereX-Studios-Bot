@@ -100,10 +100,10 @@ async function startServer() {
     next();
   });
 
-  // Roblox OAuth callback is public (no auth required)
-  app.use("/api/auth/roblox", robloxAuthRoutes);
+  // Roblox OAuth callback is public (no auth required) - registered outside /api namespace
+  app.use("/auth/roblox", robloxAuthRoutes);
 
-  // Apply auth middleware to all other /api routes
+  // Apply auth middleware to all /api routes
   app.use("/api", authMiddleware);
 
   app.use("/api/moderation", moderationRoutes);

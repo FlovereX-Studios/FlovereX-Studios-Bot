@@ -1,14 +1,14 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const express = require("express");
@@ -23,14 +23,14 @@ const ROBLOX_GROUP_ID = process.env.ROBLOX_GROUP_ID || "15224068";
 
 /**
  * OAuth Callback from Roblox
- * 
+ *
  * Flow:
  * 1. Validate authorization code and state (CSRF protection)
  * 2. Exchange code for access token with Roblox API
  * 3. Fetch user info (Roblox user ID, username)
  * 4. Check if user is member of target group (ROBLOX_GROUP_ID)
  * 5. Mark token as verified if group member, else return error
- * 
+ *
  * Query Parameters:
  * - code: OAuth authorization code from Roblox
  * - state: CSRF token matching the /verify command request
@@ -66,8 +66,8 @@ router.get("/callback", async (req, res) => {
         code,
         client_id: process.env.ROBLOX_OAUTH_CLIENT_ID,
         client_secret: process.env.ROBLOX_OAUTH_CLIENT_SECRET,
-        redirect_uri: `${process.env.API_BASE_URL}/api/auth/roblox/callback`,
-      }
+        redirect_uri: `${process.env.API_BASE_URL}/auth/roblox/callback`,
+      },
     );
 
     const accessToken = tokenResponse.data.access_token;
@@ -78,17 +78,14 @@ router.get("/callback", async (req, res) => {
       "https://apis.roblox.com/oauth/v1/userinfo",
       {
         headers: { Authorization: `Bearer ${accessToken}` },
-      }
+      },
     );
 
     const robloxUser = userResponse.data;
     const robloxUserId = robloxUser.sub; // Format: "roblox_user_id:123456" (extract numeric ID)
     const robloxUsername = robloxUser.preferred_username;
 
-    logger.info(
-      { robloxUserId, robloxUsername },
-      "Got Roblox user info"
-    );
+    logger.info({ robloxUserId, robloxUsername }, "Got Roblox user info");
 
     // Check group membership
     const groupResponse = await axios.get(
@@ -97,17 +94,17 @@ router.get("/callback", async (req, res) => {
         headers: {
           "x-api-key": process.env.ROBLOX_API_KEY,
         },
-      }
+      },
     );
 
     const isMember = groupResponse.data.data.some(
-      (member) => member.user.username === robloxUsername
+      (member) => member.user.username === robloxUsername,
     );
 
     if (!isMember) {
       logger.warn(
         { robloxUsername, groupId: ROBLOX_GROUP_ID },
-        "User not in required group"
+        "User not in required group",
       );
 
       return res.status(403).json({
@@ -123,7 +120,7 @@ router.get("/callback", async (req, res) => {
         robloxUsername,
         verified: true,
         verifiedAt: new Date(),
-      }
+      },
     );
 
     logger.info(
@@ -132,7 +129,7 @@ router.get("/callback", async (req, res) => {
         robloxUsername,
         guildId: token.guildId,
       },
-      "User verified successfully"
+      "User verified successfully",
     );
 
     // Return success page with next steps

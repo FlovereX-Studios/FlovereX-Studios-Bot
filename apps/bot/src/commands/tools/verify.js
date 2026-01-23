@@ -1,14 +1,14 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const {
@@ -64,12 +64,12 @@ module.exports = {
 
       logger.info(
         { userId: user.id, guildId: guild.id, state },
-        "Verification token created"
+        "Verification token created",
       );
 
       // Build OAuth URL
       const clientId = process.env.ROBLOX_OAUTH_CLIENT_ID;
-      const redirectUri = `${process.env.API_BASE_URL}/api/auth/roblox/callback`;
+      const redirectUri = `${process.env.API_BASE_URL}/auth/roblox/callback`;
       const oauthUrl = new URL("https://apis.roblox.com/oauth/v1/authorize");
       oauthUrl.searchParams.append("client_id", clientId);
       oauthUrl.searchParams.append("response_type", "code");
@@ -81,7 +81,7 @@ module.exports = {
         .setColor(0x00a86b)
         .setTitle("🎮 Roblox Verification")
         .setDescription(
-          "Click the button below to verify your Roblox account and gain access to the server."
+          "Click the button below to verify your Roblox account and gain access to the server.",
         )
         .addFields(
           {
@@ -93,7 +93,7 @@ module.exports = {
             name: "This is safe",
             value:
               "We only access your Roblox username and group membership. Your password stays safe.",
-          }
+          },
         )
         .setFooter({ text: "Verification expires in 15 minutes" });
 
@@ -109,7 +109,10 @@ module.exports = {
         components: [row],
       });
     } catch (error) {
-      logger.error({ error, userId: interaction.user.id }, "Verification error");
+      logger.error(
+        { error, userId: interaction.user.id },
+        "Verification error",
+      );
       return interaction.editReply({
         content: `❌ Error: ${error.message}`,
       });
