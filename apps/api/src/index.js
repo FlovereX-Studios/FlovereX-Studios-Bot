@@ -100,20 +100,17 @@ async function startServer() {
     next();
   });
 
-  // Bypass auth for Roblox OAuth callback (must be publicly reachable)
-  app.use("/api", (req, res, next) => {
-    if (req.path.startsWith("/auth/roblox")) {
-      return next();
-    }
-    return authMiddleware(req, res, next);
-  });
+  // Roblox OAuth callback is public (no auth required)
+  app.use("/api/auth/roblox", robloxAuthRoutes);
+
+  // Apply auth middleware to all other /api routes
+  app.use("/api", authMiddleware);
 
   app.use("/api/moderation", moderationRoutes);
   app.use("/api/events", eventRoutes);
   app.use("/api/roblox", robloxRoutes);
   app.use("/api/levels", levelsRoutes);
   app.use("/api/automod", automodRoutes);
-  app.use("/api/auth/roblox", robloxAuthRoutes); // No auth middleware needed for OAuth callback
 
   app.get("/health", (req, res) => {
     res.json({
