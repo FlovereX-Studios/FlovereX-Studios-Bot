@@ -15,13 +15,17 @@ const fs = require("fs");
 const path = require("path");
 
 module.exports = (client) => {
-  const componentsPath = path.join(__dirname, "../../components");
+  const modalsPath = path.join(__dirname, "../../components/modals");
+
+  // Skip if no modals directory present
+  if (!fs.existsSync(modalsPath)) return;
+
   const modalFiles = fs
-    .readdirSync(componentsPath)
+    .readdirSync(modalsPath)
     .filter((file) => file.endsWith(".js"));
 
   for (const file of modalFiles) {
-    const modal = require(path.join(componentsPath, "modals", file));
+    const modal = require(path.join(modalsPath, file));
     client.modals.set(modal.data.customId, modal);
   }
 };
