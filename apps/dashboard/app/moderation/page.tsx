@@ -3,12 +3,17 @@ import { getSession } from "@/lib/session";
 import { ModerationPageClient } from "@/components/ModerationPageClient";
 
 export default async function ModerationPage() {
+  console.log("[Moderation Page] Checking session...");
   const session = getSession();
+  console.log("[Moderation Page] Session result:", session ? "exists" : "null");
 
   // Check if user is authenticated
   if (!session) {
+    console.log("[Moderation Page] No session, redirecting to login");
     redirect("/auth/login");
   }
+
+  console.log("[Moderation Page] Session valid, rendering page");
 
   // TODO: Temporarily disabled for debugging
   // Check if user has admin access (at least one admin guild)
