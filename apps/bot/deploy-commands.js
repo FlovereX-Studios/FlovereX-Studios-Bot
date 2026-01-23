@@ -35,9 +35,12 @@ for (const type of fs.readdirSync(commandsPath)) {
 }
 
 const token = process.env.DISCORD_TOKEN;
+const clientId = process.env.CLIENT_ID;
 
-if (!token) {
-  console.error("❌ Missing DISCORD_TOKEN in environment. Aborting deploy.");
+if (!token || !clientId) {
+  console.error(
+    "❌ Missing DISCORD_TOKEN or CLIENT_ID in environment. Aborting deploy.",
+  );
   process.exit(1);
 }
 
@@ -53,25 +56,65 @@ const withTimeout = (promise, ms) => {
   ]);
 };
 
+// Parse command-line arguments
+const args = process.argv.slice(2);
+const isGlobal = args.includes("--global");
+const shouldClear = args.includes("--clear");
+const guildIndex = args.indexOf("--guild");
+const guildId = guildIndex !== -1 ? args[guildIndex + 1] : null;
+
+// Fallback to env vars for guild deployment
+const supportGuildId =
+  process.env.SUPPORT_GUILD_ID || process.env.PRIORITY_GUILDS;
+const targetGuildId = guildId || supportGuildId;
+
 (async () => {
   try {
-    console.log("🧹 Clearing GLOBAL slash commands...");
-    await withTimeout(
-      rest.put(Routes.applicationCommands(process.env.CLIENT_ID), {
-        body: [],
-      }),
-      30000,
-    );
-    console.log("✅ Cleared old global commands.");
+    // Deploy to guild if ID is provided and not forcing global
+    if (targetGuildId && !isGlobal) {
+      if (shouldClear) {
+        console.log(`🧹 Clearing GUILD slash commands for ${targetGuildId}...`);
+        await withTimeout(
+          rest.put(Routes.applicationGuildCommands(clientId, targetGuildId), {
+            body: [],
+          }),
+          15000,
+        );
+        console.log("✅ Cleared old guild commands.");
+      }
 
-    console.log(`📤 Deploying ${commands.length} global slash command(s)...`);
-    await withTimeout(
-      rest.put(Routes.applicationCommands(process.env.CLIENT_ID), {
-        body: commands,
-      }),
-      60000,
-    );
-    console.log("✅ Global slash commands registered successfully.");
+      console.log(
+        `📤 Deploying ${commands.length} guild slash command(s) to ${targetGuildId}...`,
+      );
+      await withTimeout(
+        rest.put(Routes.applicationGuildCommands(clientId, targetGuildId), {
+          body: commands,
+        }),
+        30000,
+      );
+      console.log("✅ Guild slash commands registered successfully.");
+    } else {
+      // Deploy globally
+      if (shouldClear) {
+        console.log("🧹 Clearing GLOBAL slash commands...");
+        await withTimeout(
+          rest.put(Routes.applicationCommands(clientId), {
+            body: [],
+          }),
+          30000,
+        );
+        console.log("✅ Cleared old global commands.");
+      }
+
+      console.log(`📤 Deploying ${commands.length} global slash command(s)...`);
+      await withTimeout(
+        rest.put(Routes.applicationCommands(clientId), {
+          body: commands,
+        }),
+        60000,
+      );
+      console.log("✅ Global slash commands registered successfully.");
+    }
     process.exit(0);
   } catch (error) {
     console.error("❌ Failed to deploy commands:", error.message);
