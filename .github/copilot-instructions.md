@@ -1,5 +1,23 @@
 # FlovereX Studios Bot – AI Coding Agent Instructions
 
+## Quick Reference: File Lookup Table
+
+**When you need to modify specific features, start here:**
+
+| Feature/Task          | Primary Files                                                                       | Related Files                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Add/edit bot commands | `apps/bot/src/commands/{category}/{name}.js`                                        | `apps/bot/deploy-commands.js`                                                     |
+| Moderation actions    | `apps/bot/src/commands/moderation/*.js`, `apps/bot/src/utils/moderationCases.js`    | `apps/api/src/routes/moderation.js`, `packages/data-models/src/moderationCase.js` |
+| AutoMod rules         | `apps/bot/src/utils/automodHandler.js`, `packages/data-models/src/automodConfig.js` | `apps/bot/src/utils/spamTracker.js`, `apps/api/src/routes/automod.js`             |
+| Strike/escalation     | `apps/bot/src/utils/escalation.js`, `packages/data-models/src/strike.js`            | `apps/bot/src/commands/moderation/strike.js`                                      |
+| Event handling        | `apps/bot/src/events/client/{eventName}.js`                                         | `apps/bot/src/bot.js`                                                             |
+| API endpoints         | `apps/api/src/routes/{feature}.js`                                                  | `apps/api/src/middleware/auth.js`, `apps/api/src/index.js`                        |
+| Database models       | `packages/data-models/src/{modelName}.js`                                           | `packages/shared-mongo/src/index.js`                                              |
+| Dashboard pages       | `apps/dashboard/app/{page}/page.tsx`                                                | `apps/dashboard/src/lib/api.ts`                                                   |
+| Config/env vars       | `.env` (root), `packages/shared-config/src/index.js`                                | All service entry points                                                          |
+| Logging               | `packages/shared-logger/src/index.js`                                               | `apps/bot/src/utils/logger.js`                                                    |
+| Levels/XP system      | `apps/bot/src/utils/levels.js`, `packages/data-models/src/levelProfile.js`          | `apps/api/src/routes/levels.js`                                                   |
+
 ## Architecture Overview
 
 This is a **monorepo Discord bot platform** with a multi-service architecture:
@@ -12,7 +30,58 @@ This is a **monorepo Discord bot platform** with a multi-service architecture:
 
 All services read from a single root `.env` file and connect to the same MongoDB instance via `@floverex/shared-mongo`. **Node.js ≥20.11.0 & npm ≥10.0.0 required** (see `package.json` engines field).
 
+### Critical Path Dependencies
+
+```
+Bot ──→ API ──→ MongoDB
+ ↓       ↑
+ └──→ Shared Packages ←──┘
+      (config, logger, data-models, mongo)
+```
+
+**Key insight:** Changes to `packages/data-models/` affect ALL services. Always verify imports after schema changes.
+
 ## Critical Workflows
+
+### Decision Tree: What to Do First
+
+**User asks to add/modify a command:**
+
+1. Read existing command from `apps/bot/src/commands/{category}/{name}.js`
+2. Make changes using the slash command builder pattern
+3. Run `npm run verify:bot` to validate syntax
+4. Run `npm run deploy:bot` to register with Discord
+5. Test in Discord with `/command-name`
+
+**User reports a bug/error:**
+
+1. Check `get_errors` tool first for compile/lint errors
+2. Search for error message using `grep_search` across codebase
+3. Check relevant log files or console output
+4. Read the file causing the error with full context
+5. Fix and verify with `get_errors` again
+
+**User wants to add API endpoint:**
+
+1. Read `apps/api/src/index.js` to see route registration pattern
+2. Create/edit route file in `apps/api/src/routes/{feature}.js`
+3. Import and use data models from `packages/data-models/src/`
+4. Add auth middleware if needed (requires `Authorization: Bearer` header)
+5. Test with curl or dashboard integration
+
+**User asks about moderation features:**
+
+1. Start with `apps/bot/src/utils/moderationCases.js` - all mod actions funnel through here
+2. Check specific command in `apps/bot/src/commands/moderation/{action}.js`
+3. Verify API sync in `apps/api/src/routes/moderation.js`
+4. Check data model in `packages/data-models/src/moderationCase.js`
+
+**User mentions AutoMod/spam/escalation:**
+
+1. Read `apps/bot/src/utils/automodHandler.js` for detection logic
+2. Check `apps/bot/src/utils/escalation.js` for strike thresholds
+3. Review config in `packages/data-models/src/automodConfig.js`
+4. Verify message flow in `apps/bot/src/events/client/messageCreate.js`
 
 ### Running Services
 
@@ -48,6 +117,31 @@ All services require `.env` at repo root:
 
 **Dev tip:** Missing config keys throw errors at boot via Joi validation in `@floverex/shared-config`.
 
+### Before Making Changes: Research Checklist
+
+**For ANY code change, gather context first:**
+
+1. **Search semantically** for the feature/function name to find all related code:
+
+   ```
+   semantic_search("feature name or function")
+   ```
+
+2. **Check for existing patterns** by reading similar files:
+   - Commands? Read 2-3 existing commands in the same category
+   - API route? Read existing routes in `apps/api/src/routes/`
+   - Event handler? Check similar events in `apps/bot/src/events/client/`
+
+3. **Verify dependencies** before editing:
+   - Data model changes? Search for all imports: `grep_search("from './modelName'", isRegexp=false)`
+   - Shared package changes? Check all service entry points (`apps/*/src/index.js`, `apps/bot/src/bot.js`)
+
+4. **Read related documentation** in `docs/` folder:
+   - Check for `{FEATURE}_README.md` or `{FEATURE}_DEPLOYMENT.md`
+   - Review `SECURITY_FIXES.md` for security patterns to follow
+
+**Key principle:** Never guess file locations or patterns. Use `file_search`, `grep_search`, or `semantic_search` to find the exact files first.
+
 ## Project Patterns & Conventions
 
 ### 1. Command Structure (Discord.js)
@@ -61,22 +155,24 @@ module.exports = {
     .setDescription("Bans the member provided.")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addUserOption((option) =>
-      option.setName("target").setDescription("...").setRequired(true)
+      option.setName("target").setDescription("...").setRequired(true),
     ),
 
   async execute(interaction) {
     // Always re-check permissions in execute() even if set in builder
-    if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+    if (
+      !interaction.member.permissions.has(PermissionFlagsBits.Administrator)
+    ) {
       return interaction.reply({
         content: "❌ No permission",
         ephemeral: true,
       });
     }
-    
+
     // Use createModerationCase() to log moderation actions to API
-    await createModerationCase(interaction, "ban", { 
-      targetUserId: user.id, 
-      reason 
+    await createModerationCase(interaction, "ban", {
+      targetUserId: user.id,
+      reason,
     });
   },
 };
@@ -90,6 +186,14 @@ module.exports = {
 - Moderation commands **always** call `createModerationCase()` via `apps/bot/src/utils/moderationCases.js`
 - Commands are registered dynamically via `deploy-commands.js` (recursively scans category folders)
 
+**Security checklist for commands:**
+
+- ✅ Always validate `interaction.member`, `interaction.guild`, `interaction.user` exist
+- ✅ Re-check permissions in execute() even if set in builder
+- ✅ Validate bot's role hierarchy before moderation actions (see [ban.js](apps/bot/src/commands/moderation/ban.js))
+- ✅ Use optional chaining for all Discord object property access
+- ✅ Catch and handle all async errors (wrap in try-catch or use .catch())
+
 ### 2. Event Handlers
 
 Events loaded dynamically from `src/events/client/` and `src/events/mongo/`. Each file exports a single event handler.
@@ -101,6 +205,13 @@ Events loaded dynamically from `src/events/client/` and `src/events/mongo/`. Eac
 - Database events in `src/events/mongo/` (connected, disconnected, err)
 
 **Pattern:** The `interactionCreate` event is the hub—all modal/button/select interactions route through it based on customId matching.
+
+**Common event patterns:**
+
+- `messageCreate.js` - ALL messages flow through here first, then automod check
+- `interactionCreate.js` - Route by type: `isCommand()`, `isButton()`, `isModalSubmit()`, `isSelectMenu()`
+- `guildMemberAdd.js` - Auto-role, welcome embed, verification flow
+- `ready.js` - One-time setup, register commands if needed, set bot status
 
 ### 3. MongoDB Schemas & Data Models
 
@@ -118,6 +229,25 @@ Events loaded dynamically from `src/events/client/` and `src/events/mongo/`. Eac
 - Use `.sort({ createdAt: -1 }).limit(N)` for pagination in routes
 - Always validate objectId before querying; use `.findById()` when guildId/userId are the lookup
 
+**Common query patterns:**
+
+```javascript
+// Find by guild + user
+Model.findOne({ guildId, userId });
+
+// Paginated recent items
+Model.find(query).sort({ createdAt: -1 }).limit(25).lean();
+
+// Count with filters
+Model.countDocuments({ guildId, status: "active" });
+
+// Update or create
+Model.findOneAndUpdate({ guildId, userId }, update, {
+  upsert: true,
+  new: true,
+});
+```
+
 ### 4. API Route & Middleware Pattern
 
 Routes in `apps/api/src/routes/`. Pattern:
@@ -128,15 +258,15 @@ router.get("/cases", async (req, res, next) => {
     const { guildId, targetUserId, limit = 25, status } = req.query;
     const query = {};
     if (guildId) query.guildId = guildId;
-    
+
     const cases = await ModerationCase.find(query)
       .sort({ createdAt: -1 })
       .limit(Number(limit))
-      .lean();  // Read-only, faster
-    
+      .lean(); // Read-only, faster
+
     res.json({ data: cases });
   } catch (error) {
-    next(error);  // Passes to error middleware for consistent responses
+    next(error); // Passes to error middleware for consistent responses
   }
 });
 ```
@@ -174,6 +304,7 @@ api.interceptors.request.use((request) => {
 AutoMod detects and acts on spam, abuse, and disruptive behavior automatically.
 
 **Detection rules** (`packages/data-models/src/automodConfig.js`):
+
 - `RAPID_MESSAGES` – 5+ messages in 10 seconds
 - `MENTION_FLOOD` – 5+ mentions in one message
 - `LINK_FLOOD` – 3+ external links in 10 seconds
@@ -184,6 +315,7 @@ AutoMod detects and acts on spam, abuse, and disruptive behavior automatically.
 **Actions:** WARN (delete + ephemeral notice), MUTE (timeout), KICK, BAN
 
 **Flow:**
+
 1. `messageCreate` event calls `SpamTracker.track()` to detect violations
 2. If triggered, `applyAction()` executes (delete, timeout, etc.)
 3. `AutomodAction` logs to database for dashboard review
@@ -191,6 +323,7 @@ AutoMod detects and acts on spam, abuse, and disruptive behavior automatically.
 5. Escalates to strikes after configurable threshold
 
 **Key files:**
+
 - `apps/bot/src/utils/spamTracker.js` – In-memory tracking of messages/mentions/links per user
 - `apps/bot/src/utils/automodHandler.js` – Detection logic and action execution
 - `apps/bot/src/commands/tools/automod-config.js` – Admin configuration command
@@ -203,6 +336,7 @@ AutoMod detects and acts on spam, abuse, and disruptive behavior automatically.
 The **Escalation System** converts repeated AutoMod warnings into strikes automatically, creating progressive enforcement without human intervention.
 
 **Flow:**
+
 1. User triggers AutoMod rule → WARN action executed
 2. `trackWarningAndEscalate()` checks warning count in last 30 days
 3. If count ≥ threshold (default 3) → Automatically issue strike
@@ -211,11 +345,13 @@ The **Escalation System** converts repeated AutoMod warnings into strikes automa
 6. Strike recorded with `source: "automod"` for audit trail
 
 **Configuration:**
+
 - `escalationEnabled: Boolean` – Enable/disable system (default: true)
 - `strikeThreshold: Number` – Warns before strike (default: 3)
 - Lookback period: 30 days (configurable in code)
 
 **Key files:**
+
 - `apps/bot/src/utils/escalation.js` – Core escalation logic
 - `packages/data-models/src/strike.js` – Strike schema with source field
 - `apps/bot/src/commands/moderation/strike.js` – Manual strike command
@@ -224,6 +360,7 @@ The **Escalation System** converts repeated AutoMod warnings into strikes automa
 - `docs/ESCALATION_DEPLOYMENT.md` – Testing and deployment guide
 
 **Strike Schema Update:**
+
 ```javascript
 {
   guildId, userId, reason, issuedBy, caseId,
@@ -259,7 +396,7 @@ All services import from centralized packages:
 const { loadConfig } = require("@floverex/shared-config");
 const { createLogger } = require("@floverex/shared-logger");
 
-const config = loadConfig();  // Validates .env with Joi; errors at boot if missing keys
+const config = loadConfig(); // Validates .env with Joi; errors at boot if missing keys
 const logger = createLogger("Service Name");
 logger.info({ context }, "message");
 logger.error({ err }, "error message");
