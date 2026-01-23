@@ -345,6 +345,66 @@ module.exports = {
           });
         }
 
+        // Sync Category Confirmation Buttons
+        if (id === "sync_all_confirm") {
+          if (
+            !interaction.member?.permissions.has(
+              PermissionFlagsBits.ManageChannels,
+            )
+          ) {
+            return interaction.reply({
+              content: "❌ You need Manage Channels permission.",
+              ephemeral: true,
+            });
+          }
+
+          await interaction.deferUpdate();
+
+          const categories = interaction.guild.channels.cache.filter(
+            (ch) => ch.type === ChannelType.GuildCategory,
+          );
+
+          let totalSynced = 0;
+          let totalFailed = 0;
+          const results = [];
+
+          for (const [, category] of categories) {
+            const channels = interaction.guild.channels.cache.filter(
+              (ch) => ch.parentId === category.id,
+            );
+
+            if (channels.size === 0) continue;
+
+            let synced = 0;
+            let failed = 0;
+
+            for (const [, channel] of channels) {
+              try {
+                await channel.lockPermissions();
+                synced++;
+              } catch {
+                failed++;
+              }
+            }
+
+            totalSynced += synced;
+            totalFailed += failed;
+            results.push(`${category.name}: ${synced}/${channels.size}`);
+          }
+
+          return interaction.editReply({
+            content: `✅ **Synced ${totalSynced} channels across ${categories.size} categories**\n\n${results.slice(0, 10).join("\n")}${results.length > 10 ? `\n*...and ${results.length - 10} more*` : ""}${totalFailed > 0 ? `\n\n❌ ${totalFailed} channels failed` : ""}`,
+            components: [],
+          });
+        }
+
+        if (id === "sync_all_cancel") {
+          return interaction.update({
+            content: "❌ Cancelled. No channels were modified.",
+            components: [],
+          });
+        }
+
         if (interaction.isRoleSelectMenu?.() && id === "auto_roles_add") {
           if (!isAdmin) {
             return interaction.reply({
