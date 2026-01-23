@@ -18,6 +18,13 @@ module.exports = (client) => {
   client.handleComponents = async () => {
     // point this at your ./src/components folder
     const componentsRoot = path.join(__dirname, '../../components');
+
+    // If components folder doesn't exist, skip gracefully
+    if (!fs.existsSync(componentsRoot)) {
+      console.warn('⚠️  No components directory found; skipping component load');
+      return;
+    }
+
     const componentFolders = fs.readdirSync(componentsRoot);
 
     for (const folder of componentFolders) {
