@@ -52,7 +52,7 @@ export default async function DashboardLayout({
 }: {
   children: ReactNode;
 }) {
-  const session = getSession();
+  const session = await getSession();
 
   if (!session) {
     redirect("/auth/login");

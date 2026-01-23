@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
         name: g.name,
         icon: g.icon,
       })),
+      selectedGuildId: adminGuilds[0]?.id, // Default to first guild
     });
 
     const response = NextResponse.redirect(new URL("/moderation", request.url));
