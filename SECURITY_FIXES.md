@@ -222,7 +222,7 @@ All modified files have been validated for syntax errors:
 
 ## Additional Recommendations
 
-- [ ] Implement rate limiting on API routes (see docs/RECOMMENDATIONS.md)
+- [ ] Implement rate limiting on API routes
 - [ ] Add HTTPS enforcement in production
 - [ ] Implement request size limits
 - [ ] Add HTML entity encoding for moderation reasons
