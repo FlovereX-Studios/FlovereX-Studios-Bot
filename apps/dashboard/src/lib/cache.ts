@@ -35,9 +35,8 @@ export function clearCache(pattern?: string): void {
     return;
   }
 
-  for (const key of cache.keys()) {
-    if (key.includes(pattern)) {
-      cache.delete(key);
-    }
-  }
+  const keysToDelete = Array.from(cache.keys()).filter((key) =>
+    key.includes(pattern),
+  );
+  keysToDelete.forEach((key) => cache.delete(key));
 }
