@@ -25,6 +25,11 @@ import {
 } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
+  console.log("[OAuth Callback] ROUTE HIT - Environment:", {
+    hasSecret: !!process.env.DASHBOARD_SESSION_SECRET,
+    nodeEnv: process.env.NODE_ENV,
+  });
+
   const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
   const error = searchParams.get("error");
@@ -90,9 +95,25 @@ export async function GET(request: NextRequest) {
       })),
     });
 
-    console.log("[OAuth Callback] Session created, redirecting to moderation");
+    console.log("[OAuth Callback] Session token created:", {
+      tokenLength: sessionToken.length,
+      tokenPrefix: sessionToken.substring(0, 20),
+    });
+
+    console.log(
+      "[OAuth Callback] Session created, setting cookie and redirecting to moderation",
+    );
     const response = NextResponse.redirect(new URL("/moderation", request.url));
-    response.cookies.set(createSessionCookie(sessionToken));
+    const cookieData = createSessionCookie(sessionToken);
+    console.log("[OAuth Callback] Cookie data:", {
+      name: cookieData.name,
+      httpOnly: cookieData.httpOnly,
+      secure: cookieData.secure,
+      sameSite: cookieData.sameSite,
+      maxAge: cookieData.maxAge,
+    });
+    response.cookies.set(cookieData);
+    console.log("[OAuth Callback] Cookie set, returning redirect response");
     return response;
   } catch (err) {
     console.error(
