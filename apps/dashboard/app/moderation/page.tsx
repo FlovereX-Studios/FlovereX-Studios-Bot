@@ -1,5 +1,3 @@
-"use server";
-
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { fetchUserGuilds, getAdminGuilds } from "@/lib/auth";
@@ -21,9 +19,7 @@ export default async function ModerationPage() {
   // Verify user still has admin permissions with Discord
   // This ensures removed admins are denied access immediately
   try {
-    console.log(
-      "[Moderation Page] Verifying admin status with Discord API...",
-    );
+    console.log("[Moderation Page] Verifying admin status with Discord API...");
     const currentGuilds = await fetchUserGuilds(session.accessToken);
     const adminGuilds = getAdminGuilds(currentGuilds);
 
