@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { ModerationPageClient } from "@/components/ModerationPageClient";
 
+// Force dynamic rendering - required for session cookies
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function ModerationPage() {
   console.log("[Moderation Page] Checking session...");
   const session = getSession();
