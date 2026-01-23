@@ -59,14 +59,22 @@ router.get("/callback", async (req, res) => {
 
     // Exchange authorization code for access token using OAuth client credentials
     // Roblox verifies the code matches the original redirect_uri
+    // Note: Roblox requires application/x-www-form-urlencoded, not JSON
+    const params = new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      client_id: process.env.ROBLOX_OAUTH_CLIENT_ID,
+      client_secret: process.env.ROBLOX_OAUTH_CLIENT_SECRET,
+      redirect_uri: `${process.env.API_BASE_URL}/auth/roblox/callback`,
+    });
+
     const tokenResponse = await axios.post(
       "https://apis.roblox.com/oauth/v1/token",
+      params.toString(),
       {
-        grant_type: "authorization_code",
-        code,
-        client_id: process.env.ROBLOX_OAUTH_CLIENT_ID,
-        client_secret: process.env.ROBLOX_OAUTH_CLIENT_SECRET,
-        redirect_uri: `${process.env.API_BASE_URL}/auth/roblox/callback`,
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
       },
     );
 
