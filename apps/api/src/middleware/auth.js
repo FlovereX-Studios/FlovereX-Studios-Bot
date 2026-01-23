@@ -1,16 +1,17 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
+const crypto = require("crypto");
 const { createLogger } = require("@floverex/shared-logger");
 
 function createAuthMiddleware(
@@ -43,8 +44,19 @@ function createAuthMiddleware(
 
       const token = authorization.slice(7).trim();
 
-      // Prevent timing attacks by validating token is not empty first
-      const tokensMatch = token.length > 0 && token === expectedToken;
+      // Use timing-safe comparison to prevent timing attacks
+      let tokensMatch = false;
+      try {
+        if (token.length === expectedToken.length) {
+          tokensMatch = crypto.timingSafeEqual(
+            Buffer.from(token),
+            Buffer.from(expectedToken),
+          );
+        }
+      } catch (e) {
+        // timingSafeEqual throws on length mismatch; treat as invalid
+        tokensMatch = false;
+      }
 
       if (!tokensMatch) {
         logger.warn(

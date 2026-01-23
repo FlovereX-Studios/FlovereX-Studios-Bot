@@ -1,17 +1,19 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const path = require("path");
+const fs = require("fs");
+const https = require("https");
 
 require("dotenv").config({
   path: path.resolve(__dirname, "../../../.env"),
@@ -60,7 +62,8 @@ async function startServer() {
       if (
         config.nodeEnv === "development" ||
         !origin ||
-        (config.apiBaseUrl && new URL(origin).origin === new URL(config.apiBaseUrl).origin)
+        (config.apiBaseUrl &&
+          new URL(origin).origin === new URL(config.apiBaseUrl).origin)
       ) {
         callback(null, true);
       } else {
@@ -90,7 +93,10 @@ async function startServer() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("X-XSS-Protection", "1; mode=block");
-    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains",
+    );
     next();
   });
 
@@ -122,7 +128,10 @@ async function startServer() {
 
   // Global error handler
   app.use((err, req, res, next) => {
-    logger.error({ err, path: req.path, method: req.method }, "Unhandled API error");
+    logger.error(
+      { err, path: req.path, method: req.method },
+      "Unhandled API error",
+    );
     // Don't leak error details to client in production
     const message =
       config.nodeEnv === "production"
@@ -131,9 +140,35 @@ async function startServer() {
     res.status(err.status || 500).json({ error: message });
   });
 
-  app.listen(PORT, () => {
-    logger.info(`API listening on port ${PORT}`);
-  });
+  // Start HTTPS server in production, HTTP in development
+  if (config.nodeEnv === "production") {
+    const certDir =
+      process.env.SSL_CERT_PATH || "/etc/letsencrypt/live/api.yourdomain.com";
+    const keyPath = path.join(certDir, "privkey.pem");
+    const certPath = path.join(certDir, "fullchain.pem");
+
+    if (fs.existsSync(keyPath) && fs.existsSync(certPath)) {
+      const httpsOptions = {
+        key: fs.readFileSync(keyPath),
+        cert: fs.readFileSync(certPath),
+      };
+      https.createServer(httpsOptions, app).listen(PORT, () => {
+        logger.info(`🔒 API listening on HTTPS port ${PORT}`);
+      });
+    } else {
+      logger.warn(
+        `SSL certificates not found at ${certDir}. Falling back to HTTP.`,
+        "This is not secure for production!",
+      );
+      app.listen(PORT, () => {
+        logger.info(`⚠️  API listening on HTTP port ${PORT} (insecure)`);
+      });
+    }
+  } else {
+    app.listen(PORT, () => {
+      logger.info(`API listening on port ${PORT}`);
+    });
+  }
 
   return app;
 }

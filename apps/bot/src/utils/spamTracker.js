@@ -1,14 +1,14 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const { Collection } = require("discord.js");
@@ -25,11 +25,25 @@ class SpamTracker {
     this.userMessages = new Collection(); // guildId:userId -> { messages: [], mentions: 0, links: 0 }
     this.cleanupInterval = 60000; // Clean old entries every 60s
     this.messageTimeout = 30000; // Keep messages for 30s
+    this.intervalId = null;
     this.start();
   }
 
   start() {
-    setInterval(() => this.cleanup(), this.cleanupInterval);
+    // Store interval ID to allow cleanup
+    if (this.intervalId) {
+      clearInterval(this.intervalId);
+    }
+    this.intervalId = setInterval(() => this.cleanup(), this.cleanupInterval);
+  }
+
+  stop() {
+    // Clean up interval to prevent memory leaks
+    if (this.intervalId) {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
+    this.userMessages.clear();
   }
 
   /**
@@ -55,9 +69,11 @@ class SpamTracker {
     tracker.messages.push(now);
 
     // Count mentions and links in this message
-    const mentionCount = message.mentions.users.size + message.mentions.roles.size;
+    const mentionCount =
+      message.mentions.users.size + message.mentions.roles.size;
     const linkCount = (message.content.match(/https?:\/\/\S+/gi) || []).length;
-    const inviteCount = (message.content.match(/discord\.gg\/\w+/gi) || []).length;
+    const inviteCount = (message.content.match(/discord\.gg\/\w+/gi) || [])
+      .length;
 
     tracker.mentions += mentionCount;
     tracker.links += linkCount;
@@ -66,10 +82,12 @@ class SpamTracker {
     const detections = [];
 
     // RAPID_MESSAGES: Check if user sent N messages in M seconds
-    const rapidRule = rules.find((r) => r.type === "RAPID_MESSAGES" && r.enabled);
+    const rapidRule = rules.find(
+      (r) => r.type === "RAPID_MESSAGES" && r.enabled,
+    );
     if (rapidRule) {
       const recentMessages = tracker.messages.filter(
-        (ts) => now - ts < rapidRule.timewindow * 1000
+        (ts) => now - ts < rapidRule.timewindow * 1000,
       );
       if (recentMessages.length >= rapidRule.threshold) {
         detections.push({
@@ -87,7 +105,9 @@ class SpamTracker {
     }
 
     // MENTION_FLOOD: Check mentions
-    const mentionRule = rules.find((r) => r.type === "MENTION_FLOOD" && r.enabled);
+    const mentionRule = rules.find(
+      (r) => r.type === "MENTION_FLOOD" && r.enabled,
+    );
     if (mentionRule && mentionCount > 0) {
       if (tracker.mentions >= mentionRule.threshold) {
         detections.push({
@@ -135,7 +155,9 @@ class SpamTracker {
     }
 
     // REPEATING_CHARS: Check for patterns like "AAAAAA"
-    const repeatRule = rules.find((r) => r.type === "REPEATING_CHARS" && r.enabled);
+    const repeatRule = rules.find(
+      (r) => r.type === "REPEATING_CHARS" && r.enabled,
+    );
     if (repeatRule) {
       const repeatingPattern = /(.)\1{5,}/; // 6+ same char
       if (repeatingPattern.test(message.content)) {
@@ -176,7 +198,9 @@ class SpamTracker {
     const now = Date.now();
     for (const [key, tracker] of this.userMessages.entries()) {
       // Remove messages older than messageTimeout
-      tracker.messages = tracker.messages.filter((ts) => now - ts < this.messageTimeout);
+      tracker.messages = tracker.messages.filter(
+        (ts) => now - ts < this.messageTimeout,
+      );
 
       // Remove tracker if no recent activity
       if (tracker.messages.length === 0) {

@@ -1,21 +1,25 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const { Collection, EmbedBuilder } = require("discord.js");
 const { LevelProfile } = require("@floverex/data-models");
 const { createLogger } = require("@floverex/shared-logger");
 const { getLevelSettings, formatLevelMessage } = require("../../utils/levels");
-const { getAutomodConfig, shouldBypass, applyAction } = require("../../utils/automodHandler");
+const {
+  getAutomodConfig,
+  shouldBypass,
+  applyAction,
+} = require("../../utils/automodHandler");
 const { SpamTracker } = require("../../utils/spamTracker");
 
 const logger = createLogger("LevelSystem");
@@ -42,19 +46,23 @@ function getRandomXp(min, max) {
 module.exports = {
   name: "messageCreate",
   async execute(message) {
-    if (!message || !message.guild || message.author.bot) {
+    // Comprehensive null/undefined guards for all required properties
+    if (!message || !message.guild || !message.author || message.author.bot) {
       return;
     }
 
     try {
       if (message.partial) {
         await message.fetch().catch(() => null);
-        if (!message || !message.guild) {
+        if (!message || !message.guild || !message.author) {
           return;
         }
       }
 
-      const guildId = message.guild.id;
+      const guildId = message.guild?.id;
+      if (!guildId) {
+        return;
+      }
 
       // ===== AUTOMOD CHECK (runs first, early exit if action taken) =====
       try {
@@ -74,11 +82,14 @@ module.exports = {
         if (automodConfig) {
           await automodConfig.updateOne(
             { guildId },
-            { $inc: { "stats.messagesScanned": 1 } }
+            { $inc: { "stats.messagesScanned": 1 } },
           );
         }
       } catch (automodError) {
-        logger.warn({ automodError, guildId }, "AutoMod check failed, continuing");
+        logger.warn(
+          { automodError, guildId },
+          "AutoMod check failed, continuing",
+        );
         // Don't stop event processing if automod fails
       }
 
