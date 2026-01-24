@@ -27,7 +27,12 @@ const VerificationTokenSchema = new mongoose.Schema(
     expiresAt: {
       type: Date,
       default: () => new Date(Date.now() + 15 * 60 * 1000),
-    }, // 15 min expiry
+      set: (value) => {
+        // If verified, don't set expiry (keep indefinitely for audit trail and alt detection)
+        // If unverified, keep the 15-minute expiry for security
+        return this.verified ? null : value;
+      },
+    }, // 15 min expiry for unverified tokens only
     createdAt: { type: Date, default: Date.now },
   },
   {
@@ -35,8 +40,12 @@ const VerificationTokenSchema = new mongoose.Schema(
   },
 );
 
-// Auto-delete expired tokens
-VerificationTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+// Auto-delete unverified tokens after 15 minutes (for security/cleanup)
+// Verified tokens persist indefinitely for audit trail and alt-account detection
+VerificationTokenSchema.index(
+  { expiresAt: 1 },
+  { expireAfterSeconds: 0, partialFilterExpression: { verified: false } },
+);
 
 module.exports =
   mongoose.models.VerificationToken ||

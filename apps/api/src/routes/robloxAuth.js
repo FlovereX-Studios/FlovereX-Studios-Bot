@@ -132,6 +132,57 @@ router.get("/callback", async (req, res) => {
       });
     }
 
+    // ===== ALT DETECTION =====
+
+    // #1: Check if this Roblox account is already verified to another Discord user in this guild
+    const robloxAlreadyLinked = await VerificationToken.findOne({
+      guildId: token.guildId,
+      robloxUsername: robloxUsername,
+      verified: true,
+      discordUserId: { $ne: token.discordUserId }, // Different Discord user
+    });
+
+    if (robloxAlreadyLinked) {
+      logger.warn(
+        {
+          robloxUsername,
+          newDiscordUserId: token.discordUserId,
+          existingDiscordUserId: robloxAlreadyLinked.discordUserId,
+          guildId: token.guildId,
+        },
+        "Alt detected: Roblox account already linked to another Discord user",
+      );
+
+      return res.status(409).json({
+        error:
+          "This Roblox account is already linked to another Discord user. Contact a moderator if this is a mistake.",
+      });
+    }
+
+    // #2: Check if this Discord user already has a verified Roblox account in this guild
+    const discordAlreadyVerified = await VerificationToken.findOne({
+      guildId: token.guildId,
+      discordUserId: token.discordUserId,
+      verified: true,
+      _id: { $ne: token._id }, // Different token (don't match self)
+    });
+
+    if (discordAlreadyVerified) {
+      logger.warn(
+        {
+          discordUserId: token.discordUserId,
+          newRobloxUsername: robloxUsername,
+          existingRobloxUsername: discordAlreadyVerified.robloxUsername,
+          guildId: token.guildId,
+        },
+        "Alt prevented: Discord user already verified with another Roblox account",
+      );
+
+      return res.status(409).json({
+        error: `You're already verified as ${discordAlreadyVerified.robloxUsername}. You cannot verify multiple Roblox accounts. Contact a moderator if you need to switch.`,
+      });
+    }
+
     // Update verification token
     await VerificationToken.updateOne(
       { _id: token._id },
