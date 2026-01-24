@@ -1,146 +1,110 @@
-# FlovereX Studios Bot – AI Coding Agent Instructions
+# FlovereX Studios Bot – AI Agent Instructions
 
-## Quick Reference: File Lookup Table
+## Quick File Lookup
 
-**When you need to modify specific features, start here:**
+| Task         | Primary Files                                | Related Files                               |
+| ------------ | -------------------------------------------- | ------------------------------------------- |
+| Bot commands | `apps/bot/src/commands/{category}/{name}.js` | `apps/bot/deploy-commands.js`               |
+| Moderation   | `apps/bot/src/utils/moderationCases.js`      | `apps/api/src/routes/moderation.js`         |
+| AutoMod      | `apps/bot/src/utils/automodHandler.js`       | `packages/data-models/src/automodConfig.js` |
+| Events       | `apps/bot/src/events/client/{event}.js`      | `apps/bot/src/bot.js`                       |
+| API routes   | `apps/api/src/routes/{feature}.js`           | `apps/api/src/middleware/auth.js`           |
+| Models       | `packages/data-models/src/{model}.js`        | `packages/shared-mongo/src/index.js`        |
+| Levels/XP    | `apps/bot/src/utils/levels.js`               | `packages/data-models/src/levelProfile.js`  |
 
-| Feature/Task          | Primary Files                                                                       | Related Files                                                                     |
-| --------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Add/edit bot commands | `apps/bot/src/commands/{category}/{name}.js`                                        | `apps/bot/deploy-commands.js`                                                     |
-| Moderation actions    | `apps/bot/src/commands/moderation/*.js`, `apps/bot/src/utils/moderationCases.js`    | `apps/api/src/routes/moderation.js`, `packages/data-models/src/moderationCase.js` |
-| AutoMod rules         | `apps/bot/src/utils/automodHandler.js`, `packages/data-models/src/automodConfig.js` | `apps/bot/src/utils/spamTracker.js`, `apps/api/src/routes/automod.js`             |
-| Strike/escalation     | `apps/bot/src/utils/escalation.js`, `packages/data-models/src/strike.js`            | `apps/bot/src/commands/moderation/strike.js`                                      |
-| Event handling        | `apps/bot/src/events/client/{eventName}.js`                                         | `apps/bot/src/bot.js`                                                             |
-| API endpoints         | `apps/api/src/routes/{feature}.js`                                                  | `apps/api/src/middleware/auth.js`, `apps/api/src/index.js`                        |
-| Database models       | `packages/data-models/src/{modelName}.js`                                           | `packages/shared-mongo/src/index.js`                                              |
-| Dashboard pages       | `apps/dashboard/app/{page}/page.tsx`                                                | `apps/dashboard/src/lib/api.ts`                                                   |
-| Config/env vars       | `.env` (root), `packages/shared-config/src/index.js`                                | All service entry points                                                          |
-| Logging               | `packages/shared-logger/src/index.js`                                               | `apps/bot/src/utils/logger.js`                                                    |
-| Levels/XP system      | `apps/bot/src/utils/levels.js`, `packages/data-models/src/levelProfile.js`          | `apps/api/src/routes/levels.js`                                                   |
+## Architecture
 
-## Architecture Overview
-
-This is a **monorepo Discord bot platform** with a multi-service architecture:
-
-- **Bot** (`apps/bot/`) – Discord.js v14 slash command bot with moderation, community tools, and integrations
-- **API** (`apps/api/`) – Express REST service for dashboards, moderation audit logs, and Roblox webhooks
-- **Dashboard** (`apps/dashboard/`) – Next.js TypeScript control center (auth via Discord OAuth, moderation UI)
-- **Worker** (`apps/worker/`) – Node.js scheduler for cron-based event automation and Roblox integration
-- **Shared Packages** (`packages/`) – Centralized config, logging, MongoDB connection, data models, Roblox bridge
-
-All services read from a single root `.env` file and connect to the same MongoDB instance via `@floverex/shared-mongo`. **Node.js ≥20.11.0 & npm ≥10.0.0 required** (see `package.json` engines field).
-
-### Critical Path Dependencies
+**Monorepo** with 4 services + shared packages. All services share root `.env` and MongoDB via `@floverex/shared-mongo`.
 
 ```
-Bot ──→ API ──→ MongoDB
- ↓       ↑
- └──→ Shared Packages ←──┘
-      (config, logger, data-models, mongo)
+apps/bot/        → Discord.js v14 (slash commands, events, moderation)
+apps/api/        → Express REST (auth, audit logs, Roblox webhooks)
+apps/dashboard/  → Next.js TypeScript (Discord OAuth, admin UI)
+apps/worker/     → Node-cron scheduler (Roblox sync, automation)
+packages/        → @floverex/* (config, logger, mongo, data-models)
 ```
 
-**Key insight:** Changes to `packages/data-models/` affect ALL services. Always verify imports after schema changes.
+**Data flow:** Bot → API → MongoDB. All moderation actions sync via `createModerationCase()` helper.  
+**Critical:** Changes to `packages/data-models/` affect ALL services. Node.js ≥20.11.0 required.
 
-## Critical Workflows
+## Essential Workflows
 
-### Decision Tree: What to Do First
+### Decision Tree: Where to Start
 
-**User asks to add/modify a command:**
+**Adding/modifying commands:**
 
-1. Read existing command from `apps/bot/src/commands/{category}/{name}.js`
-2. Make changes using the slash command builder pattern
-3. Run `npm run verify:bot` to validate syntax
+1. Read existing command in `apps/bot/src/commands/{category}/{name}.js`
+2. Edit using SlashCommandBuilder pattern (see [ban.js](apps/bot/src/commands/moderation/ban.js))
+3. Run `npm run verify:bot` to validate
 4. Run `npm run deploy:bot` to register with Discord
-5. Test in Discord with `/command-name`
+5. Test in Discord
 
-**User reports a bug/error:**
+**Bug/error reported:**
 
-1. Check `get_errors` tool first for compile/lint errors
-2. Search for error message using `grep_search` across codebase
-3. Check relevant log files or console output
-4. Read the file causing the error with full context
-5. Fix and verify with `get_errors` again
+1. Use `get_errors` tool first
+2. `grep_search` for error message
+3. Read file with full context
+4. Fix and verify
 
-**User wants to add API endpoint:**
+**API endpoint:**
 
-1. Read `apps/api/src/index.js` to see route registration pattern
-2. Create/edit route file in `apps/api/src/routes/{feature}.js`
-3. Import and use data models from `packages/data-models/src/`
-4. Add auth middleware if needed (requires `Authorization: Bearer` header)
-5. Test with curl or dashboard integration
+1. Read `apps/api/src/index.js` for route registration pattern
+2. Create/edit `apps/api/src/routes/{feature}.js`
+3. Import models from `packages/data-models/src/`
+4. Add auth middleware if needed (`Authorization: Bearer`)
 
-**User asks about moderation features:**
+**Moderation features:**
 
-1. Start with `apps/bot/src/utils/moderationCases.js` - all mod actions funnel through here
-2. Check specific command in `apps/bot/src/commands/moderation/{action}.js`
-3. Verify API sync in `apps/api/src/routes/moderation.js`
-4. Check data model in `packages/data-models/src/moderationCase.js`
+- Start: `apps/bot/src/utils/moderationCases.js` (all actions funnel through here)
+- Command: `apps/bot/src/commands/moderation/{action}.js`
+- API sync: `apps/api/src/routes/moderation.js`
+- Model: `packages/data-models/src/moderationCase.js`
 
-**User mentions AutoMod/spam/escalation:**
+**AutoMod/spam:**
 
-1. Read `apps/bot/src/utils/automodHandler.js` for detection logic
-2. Check `apps/bot/src/utils/escalation.js` for strike thresholds
-3. Review config in `packages/data-models/src/automodConfig.js`
-4. Verify message flow in `apps/bot/src/events/client/messageCreate.js`
+- Detection: `apps/bot/src/utils/automodHandler.js`
+- Escalation: `apps/bot/src/utils/escalation.js`
+- Config: `packages/data-models/src/automodConfig.js`
+- Entry: `apps/bot/src/events/client/messageCreate.js`
 
 ### Running Services
 
 ```bash
-# From repo root - each service runs in isolation
-npm run dev:bot          # Discord bot (watch mode, nodemon)
-npm run dev:api          # API with nodemon (port 3001 default)
-npm run dev:dashboard    # Next.js dashboard (localhost:3000)
-npm run start:worker     # Scheduler/automation service
+npm run dev:bot         # Bot with nodemon watch
+npm run dev:api         # API (port 3001)
+npm run dev:dashboard   # Dashboard (localhost:3000)
+npm run start:worker    # Cron scheduler
+
+npm run deploy:bot      # Register commands to Discord
+npm run verify:bot      # Validate command structure
 ```
 
-### Command Deployment
+**After editing commands:** Always run `npm run deploy:bot` to register with Discord.
 
-```bash
-npm run deploy:bot       # Registers slash commands to Discord (reads from deploy-commands.js)
-npm run verify:bot       # Validates command structure against Discord builder rules
-```
+### Environment Variables (`.env` at root)
 
-After editing bot commands, always run `npm run deploy:bot` to register changes in Discord.
+Required:
 
-### Key Environment Variables
+- `DISCORD_TOKEN`, `CLIENT_ID` – Bot auth
+- `DATABASE_URI` – MongoDB connection
+- `API_SERVICE_TOKEN` – Bearer token (optional in dev)
+- `API_BASE_URL`, `API_PORT` – API service config
+- `DASHBOARD_SESSION_SECRET` – JWT secret
+- `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI` – OAuth
+- `ROBLOX_API_KEY`, `ROBLOX_UNIVERSE_ID`, `ROBLOX_GROUP_ID` – Integration
 
-All services require `.env` at repo root:
+**Validation:** Joi validation in `@floverex/shared-config` exits(1) at boot if keys missing.
 
-- `DISCORD_TOKEN`, `CLIENT_ID` – Bot authentication
-- `DATABASE_URI` – Shared MongoDB connection string
-- `API_SERVICE_TOKEN` – Bearer token for API auth (required in production, optional in dev)
-- `API_BASE_URL` – External API URL for dashboard and bot callbacks
-- `API_PORT` – API server port (default: 3001)
-- `DASHBOARD_SESSION_SECRET` – JWT secret for dashboard session cookies
-- `DISCORD_REDIRECT_URI`, `DISCORD_CLIENT_SECRET` – OAuth flow for dashboard
-- `ROBLOX_API_KEY`, `ROBLOX_UNIVERSE_ID`, `ROBLOX_GROUP_ID` – Roblox integration
+## Research Before Coding
 
-**Dev tip:** Missing config keys throw errors at boot via Joi validation in `@floverex/shared-config`.
+Before ANY code change, gather context:
 
-### Before Making Changes: Research Checklist
+1. **Search semantically** for feature/function: `semantic_search("feature name")`
+2. **Check existing patterns** – Read 2-3 similar files in same category
+3. **Verify dependencies** – Find all imports: `grep_search("from './modelName'")`
+4. **Read related docs** in `docs/` folder
 
-**For ANY code change, gather context first:**
-
-1. **Search semantically** for the feature/function name to find all related code:
-
-   ```
-   semantic_search("feature name or function")
-   ```
-
-2. **Check for existing patterns** by reading similar files:
-   - Commands? Read 2-3 existing commands in the same category
-   - API route? Read existing routes in `apps/api/src/routes/`
-   - Event handler? Check similar events in `apps/bot/src/events/client/`
-
-3. **Verify dependencies** before editing:
-   - Data model changes? Search for all imports: `grep_search("from './modelName'", isRegexp=false)`
-   - Shared package changes? Check all service entry points (`apps/*/src/index.js`, `apps/bot/src/bot.js`)
-
-4. **Read related documentation** in `docs/` folder:
-   - Check for `{FEATURE}_README.md` or `{FEATURE}_DEPLOYMENT.md`
-   - Review `SECURITY_FIXES.md` for security patterns to follow
-
-**Key principle:** Never guess file locations or patterns. Use `file_search`, `grep_search`, or `semantic_search` to find the exact files first.
+**Never guess.** Use `file_search`, `grep_search`, or `semantic_search` to find exact files first.
 
 ## Project Patterns & Conventions
 

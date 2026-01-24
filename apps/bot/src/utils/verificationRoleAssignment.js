@@ -1,14 +1,14 @@
 // floverexstudiosdiscordbot
-// 
+//
 // Copyright 2026 FlovereX Studios All Right Reserved
-// 
+//
 // You are strictly prohibited from:
-// 
+//
 // Copying or redistributing this code.
 // Using this code in your own projects (private or commercial).
 // Modifying this code and claiming it as your own.
 // Permission to use this software is granted only to specific clients under a written contract.
-// 
+//
 // To purchase a license or host this bot, contact FlovereX Studios at: hello@floverex.dev.
 
 const { VerificationToken } = require("@floverex/data-models");
@@ -20,7 +20,7 @@ const logger = createLogger("Verification Role Assignment");
 /**
  * Automatically assign verified role to users who just completed OAuth verification
  * Runs as a background check every minute
- * 
+ *
  * Flow:
  * 1. Find VerificationTokens marked as verified but not yet role-assigned
  * 2. Get guild settings to find verifiedRoleId
@@ -32,14 +32,16 @@ async function checkAndAssignVerificationRoles(client) {
     // Find verified tokens that haven't had roles assigned yet
     const unprocessedTokens = await VerificationToken.find({
       verified: true,
-      roleAssigned: { $ne: true },
+      rolesAssigned: { $ne: true },
     });
 
     if (unprocessedTokens.length === 0) {
       return; // Nothing to do
     }
 
-    logger.info(`Found ${unprocessedTokens.length} users to assign verified role`);
+    logger.debug(
+      `Found ${unprocessedTokens.length} users to assign verified role`,
+    );
 
     for (const token of unprocessedTokens) {
       try {
@@ -47,16 +49,16 @@ async function checkAndAssignVerificationRoles(client) {
 
         // Get guild settings to find verified role
         const settings = await Settings.findOne({ guildId });
-        
+
         if (!settings?.verifiedRoleId) {
           logger.debug(
             { guildId },
-            "No verified role configured, skipping role assignment"
+            "No verified role configured, skipping role assignment",
           );
           // Still mark as processed so we don't keep trying
           await VerificationToken.updateOne(
             { _id: token._id },
-            { roleAssigned: true }
+            { rolesAssigned: true },
           );
           continue;
         }
@@ -70,7 +72,7 @@ async function checkAndAssignVerificationRoles(client) {
         } catch (fetchError) {
           logger.warn(
             { error: fetchError, guildId, discordUserId },
-            "Could not fetch guild or member, will retry on next check"
+            "Could not fetch guild or member, will retry on next check",
           );
           // Don't mark as processed - retry next cycle
           continue;
@@ -80,13 +82,22 @@ async function checkAndAssignVerificationRoles(client) {
         try {
           await member.roles.add(settings.verifiedRoleId);
           logger.info(
-            { discordUserId, robloxUsername, guildId, roleId: settings.verifiedRoleId },
-            "Assigned verified role to user"
+            {
+              discordUserId,
+              robloxUsername,
+              guildId,
+              roleId: settings.verifiedRoleId,
+            },
+            "Assigned verified role to user",
           );
         } catch (roleError) {
           logger.error(
-            { error: roleError, discordUserId, roleId: settings.verifiedRoleId },
-            "Failed to assign role to member, will retry"
+            {
+              error: roleError,
+              discordUserId,
+              roleId: settings.verifiedRoleId,
+            },
+            "Failed to assign role to member, will retry",
           );
           // Don't mark as processed - retry next cycle
           continue;
@@ -95,12 +106,12 @@ async function checkAndAssignVerificationRoles(client) {
         // Mark token as processed only after successful role assignment
         await VerificationToken.updateOne(
           { _id: token._id },
-          { roleAssigned: true }
+          { rolesAssigned: true },
         );
       } catch (error) {
         logger.error(
           { error, tokenId: token._id },
-          "Failed to assign role to verified user"
+          "Failed to assign role to verified user",
         );
         // Continue with next token instead of crashing
       }

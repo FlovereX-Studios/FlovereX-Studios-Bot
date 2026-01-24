@@ -87,7 +87,7 @@ module.exports = {
         }
       } catch (automodError) {
         logger.warn(
-          { automodError, guildId },
+          { error: automodError, guildId, errorMessage: automodError?.message },
           "AutoMod check failed, continuing",
         );
         // Don't stop event processing if automod fails
