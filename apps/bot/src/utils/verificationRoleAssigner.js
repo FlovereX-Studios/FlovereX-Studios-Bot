@@ -46,12 +46,19 @@ async function startVerificationRoleAssigner(client) {
           // Get server settings for verified roles
           const settings = await Settings.findOne({ guildId: token.guildId });
           const rolesToAdd = [];
+          let roleToRemove = null;
 
           // Add all configured verified roles
           if (settings?.verifiedRoles?.length > 0) {
             rolesToAdd.push(...settings.verifiedRoles);
           }
 
+          // Remove unverified role if configured
+          if (settings?.unverifiedRole) {
+            roleToRemove = settings.unverifiedRole;
+          }
+
+          // Add verified roles
           if (rolesToAdd.length > 0) {
             await member.roles.add(rolesToAdd);
             logger.info(
@@ -62,6 +69,19 @@ async function startVerificationRoleAssigner(client) {
                 roles: rolesToAdd,
               },
               "Assigned verification roles",
+            );
+          }
+
+          // Remove unverified role
+          if (roleToRemove && member.roles.cache.has(roleToRemove)) {
+            await member.roles.remove(roleToRemove);
+            logger.info(
+              {
+                userId: member.id,
+                username: member.user.username,
+                removedRole: roleToRemove,
+              },
+              "Removed unverified role",
             );
           }
 

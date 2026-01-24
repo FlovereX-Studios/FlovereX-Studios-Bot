@@ -117,18 +117,25 @@ function autoRolesComponents(settings, guild) {
 
 // Verified Roles Panel (same pattern as auto-roles)
 function verifiedRolesEmbed(settings, guild) {
-  const list =
+  const addList =
     settings.verifiedRoles?.length > 0
       ? settings.verifiedRoles.map((id) => `• <@&${id}>`).join("\n")
       : "None";
+
+  const removeRole = settings.unverifiedRole
+    ? `<@&${settings.unverifiedRole}>`
+    : "None";
 
   return new EmbedBuilder()
     .setColor(0x00a86b)
     .setTitle("✅ Verified Role Configuration")
     .setDescription(
-      "Select which roles users receive after completing Roblox verification. Only roles below the bot's highest role can be assigned.",
+      "Configure which roles are added/removed after Roblox verification completes.",
     )
-    .addFields({ name: "Current Verified Roles", value: list });
+    .addFields(
+      { name: "Roles to Add", value: addList },
+      { name: "Role to Remove", value: removeRole },
+    );
 }
 
 function verifiedRolesComponents(settings, guild) {
@@ -137,6 +144,7 @@ function verifiedRolesComponents(settings, guild) {
   const roleCount = guild?.roles?.cache?.size ?? 10;
   const maxAdd = Math.max(1, Math.min(10, roleCount));
 
+  // Add verified roles selector
   rows.push(
     new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder()
@@ -147,6 +155,18 @@ function verifiedRolesComponents(settings, guild) {
     ),
   );
 
+  // Set unverified role to remove selector
+  rows.push(
+    new ActionRowBuilder().addComponents(
+      new RoleSelectMenuBuilder()
+        .setCustomId("unverified_role_set")
+        .setPlaceholder("Set role to remove on verification…")
+        .setMinValues(0)
+        .setMaxValues(1),
+    ),
+  );
+
+  // Remove verified roles from list
   if (configured.length) {
     const options = configured
       .map((roleId) => {
@@ -163,7 +183,7 @@ function verifiedRolesComponents(settings, guild) {
       new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId("verified_roles_remove")
-          .setPlaceholder("Remove role(s) from verified…")
+          .setPlaceholder("Remove role(s) from verified list…")
           .setMinValues(1)
           .setMaxValues(options.length)
           .addOptions(options),
@@ -180,7 +200,7 @@ function verifiedRolesComponents(settings, guild) {
       .setCustomId("verified_roles_clear")
       .setLabel("Clear All")
       .setStyle(ButtonStyle.Danger)
-      .setDisabled(!configured.length),
+      .setDisabled(!configured.length && !settings.unverifiedRole),
   );
   rows.push(buttonRow);
 
@@ -328,7 +348,9 @@ module.exports = {
             settings = await Settings.create({ guildId: interaction.guild.id });
 
           const hadRoles = settings.verifiedRoles?.length;
+          const hadUnverified = settings.unverifiedRole;
           settings.verifiedRoles = [];
+          settings.unverifiedRole = null;
           await settings.save();
 
           const embed = verifiedRolesEmbed(settings, interaction.guild);
@@ -339,9 +361,10 @@ module.exports = {
           return interaction.update({
             embeds: [embed],
             components,
-            content: hadRoles
-              ? "🧹 Cleared all verified roles."
-              : "No verified roles were configured.",
+            content:
+              hadRoles || hadUnverified
+                ? "🧹 Cleared all verified role configuration."
+                : "No verified roles were configured.",
           });
         }
 
@@ -638,6 +661,39 @@ module.exports = {
             content: removed
               ? `🗑️ Removed ${removed} role(s) from verified roles.`
               : "⚠️ Those roles were not configured.",
+          });
+        }
+
+        // Set unverified role handler
+        if (interaction.isRoleSelectMenu?.() && id === "unverified_role_set") {
+          if (!isAdmin) {
+            return interaction.reply({
+              content: "❌ Only admins can manage verified roles.",
+              ephemeral: true,
+            });
+          }
+
+          let settings = await Settings.findOne({
+            guildId: interaction.guild.id,
+          });
+          if (!settings)
+            settings = await Settings.create({ guildId: interaction.guild.id });
+
+          const selectedRole = interaction.values?.[0] || null;
+          settings.unverifiedRole = selectedRole;
+          await settings.save();
+
+          const embed = verifiedRolesEmbed(settings, interaction.guild);
+          const components = verifiedRolesComponents(
+            settings,
+            interaction.guild,
+          );
+          return interaction.update({
+            embeds: [embed],
+            components,
+            content: selectedRole
+              ? `✅ Set <@&${selectedRole}> to be removed on verification.`
+              : "🗑️ Cleared unverified role.",
           });
         }
 

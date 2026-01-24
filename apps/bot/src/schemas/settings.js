@@ -28,6 +28,9 @@ const settingsSchema = new Schema({
   // verified roles: assigned to users after successful Roblox verification
   verifiedRoles: { type: [String], default: [] },
 
+  // unverified role: removed from users after successful Roblox verification
+  unverifiedRole: { type: String, default: null },
+
   // welcome message configuration
   welcomeEnabled: { type: Boolean, default: true },
   welcomeChannel: { type: String, default: null },
