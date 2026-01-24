@@ -17,6 +17,7 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  PermissionFlagsBits,
 } = require("discord.js");
 const { VerificationToken } = require("@floverex/data-models");
 const { createLogger } = require("@floverex/shared-logger");
@@ -27,19 +28,106 @@ const logger = createLogger("Verification");
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("verify")
-    .setDescription("Link your Roblox account to access the server"),
+    .setDescription("Roblox verification")
+    .addSubcommand((sub) =>
+      sub
+        .setName("start")
+        .setDescription("Link your Roblox account to access the server"),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName("status")
+        .setDescription("Check a user's Roblox verification status")
+        .addUserOption((option) =>
+          option
+            .setName("user")
+            .setDescription("User to check (defaults to you)")
+            .setRequired(false),
+        ),
+    ),
 
   async execute(interaction) {
     try {
-      const { user, guild } = interaction;
+      const { user, guild, member } = interaction;
+      const subcommand = interaction.options.getSubcommand();
 
       await interaction.deferReply({ ephemeral: true });
+
+      // ===== Verification status lookup =====
+      if (subcommand === "status") {
+        const target = interaction.options.getUser("user") || user;
+
+        // Only allow checking others if the caller manages the guild
+        if (
+          target.id !== user.id &&
+          !member.permissions.has(PermissionFlagsBits.ManageGuild)
+        ) {
+          return interaction.editReply({
+            content:
+              "❌ You need the Manage Server permission to check other users.",
+          });
+        }
+
+        const record = await VerificationToken.findOne({
+          guildId: guild.id,
+          discordUserId: target.id,
+          verified: true,
+        })
+          .sort({ verifiedAt: -1, updatedAt: -1, createdAt: -1 })
+          .lean();
+
+        if (!record) {
+          return interaction.editReply({
+            content:
+              target.id === user.id
+                ? "ℹ️ You are not verified yet. Run /verify start."
+                : "ℹ️ That user is not verified yet.",
+          });
+        }
+
+        const verifiedAt =
+          record.verifiedAt || record.updatedAt || record.createdAt;
+        const verifiedAtUnix = verifiedAt
+          ? Math.floor(new Date(verifiedAt).getTime() / 1000)
+          : null;
+
+        const embed = new EmbedBuilder()
+          .setColor(0x00a86b)
+          .setTitle("Roblox verification status")
+          .addFields(
+            {
+              name: "Discord user",
+              value: `${target.tag} (${target.id})`,
+            },
+            {
+              name: "Roblox account",
+              value: record.robloxUsername
+                ? `${record.robloxUsername} (${record.robloxUserId || "unknown"})`
+                : "Unknown (not stored)",
+            },
+            {
+              name: "Verified",
+              value: verifiedAtUnix
+                ? `<t:${verifiedAtUnix}:R>`
+                : "Time not recorded",
+            },
+            {
+              name: "Roles assigned",
+              value: record.rolesAssigned ? "Yes" : "Pending",
+            },
+          );
+
+        return interaction.editReply({ embeds: [embed] });
+      }
+
+      // ===== Verification start (default) =====
+      const startUser = user;
 
       // Check if user is already verified (has a verified token in this guild)
       // This prevents duplicate verification attempts and shows user their current status
       const existing = await VerificationToken.findOne({
         guildId: guild.id,
-        discordUserId: user.id,
+        discordUserId: startUser.id,
         verified: true,
       });
 
@@ -57,13 +145,13 @@ module.exports = {
       // Tokens auto-delete via MongoDB TTL index if not verified within window
       const token = await VerificationToken.create({
         guildId: guild.id,
-        discordUserId: user.id,
-        discordUsername: user.username,
+        discordUserId: startUser.id,
+        discordUsername: startUser.username,
         state,
       });
 
       logger.info(
-        { userId: user.id, guildId: guild.id, state },
+        { userId: startUser.id, guildId: guild.id, state },
         "Verification token created",
       );
 
@@ -78,7 +166,7 @@ module.exports = {
       oauthUrl.searchParams.append("state", state);
 
       const groupId = process.env.ROBLOX_GROUP_ID || "15224068";
-      const groupLink = `https://www.roblox.com/communities/${groupId}/`;
+      const groupLink = `https://www.roblox.com/share/g/${groupId}`;
 
       const embed = new EmbedBuilder()
         .setColor(0x00a86b)
