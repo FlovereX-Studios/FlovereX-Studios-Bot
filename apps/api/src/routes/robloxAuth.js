@@ -90,8 +90,14 @@ router.get("/callback", async (req, res) => {
     );
 
     const robloxUser = userResponse.data;
-    const robloxUserId = robloxUser.sub; // Format: "roblox_user_id:123456" (extract numeric ID)
+    const robloxUserId = robloxUser.sub; // Format: "roblox_user_id:123456"
     const robloxUsername = robloxUser.preferred_username;
+
+    // Extract stable numeric userId for membership checks
+    const robloxUserNumericId =
+      typeof robloxUserId === "string" && robloxUserId.includes(":")
+        ? robloxUserId.split(":").pop()
+        : robloxUserId;
 
     logger.info({ robloxUserId, robloxUsername }, "Got Roblox user info");
 
@@ -105,9 +111,15 @@ router.get("/callback", async (req, res) => {
       },
     );
 
-    const isMember = groupResponse.data.data.some(
-      (member) => member.user.username === robloxUsername,
-    );
+    const isMember = groupResponse.data.data.some((member) => {
+      // Prefer stable userId match; fallback to username if userId missing
+      const memberId = member.user?.userId?.toString();
+      const memberName = member.user?.username;
+      return (
+        (memberId && robloxUserNumericId && memberId === robloxUserNumericId) ||
+        (memberName && robloxUsername && memberName === robloxUsername)
+      );
+    });
 
     if (!isMember) {
       logger.warn(

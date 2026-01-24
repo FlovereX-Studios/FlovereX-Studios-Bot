@@ -60,16 +60,32 @@ async function startVerificationRoleAssigner(client) {
 
           // Add verified roles
           if (rolesToAdd.length > 0) {
-            await member.roles.add(rolesToAdd);
-            logger.info(
-              {
-                userId: member.id,
-                username: member.user.username,
-                robloxUsername: token.robloxUsername,
-                roles: rolesToAdd,
-              },
-              "Assigned verification roles",
-            );
+            // Skip roles above the bot's highest role to avoid Discord hierarchy errors
+            const botHighest = member.guild.members.me?.roles.highest;
+            const filteredRoles = rolesToAdd.filter((roleId) => {
+              const role = member.guild.roles.cache.get(roleId);
+              return (
+                role && botHighest && botHighest.comparePositionTo(role) > 0
+              );
+            });
+
+            if (filteredRoles.length) {
+              await member.roles.add(filteredRoles);
+              logger.info(
+                {
+                  userId: member.id,
+                  username: member.user.username,
+                  robloxUsername: token.robloxUsername,
+                  roles: filteredRoles,
+                },
+                "Assigned verification roles",
+              );
+            } else {
+              logger.warn(
+                { rolesToAdd, userId: member.id },
+                "No verified roles assignable due to role hierarchy",
+              );
+            }
           }
 
           // Remove unverified role
