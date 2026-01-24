@@ -77,6 +77,9 @@ module.exports = {
       oauthUrl.searchParams.append("redirect_uri", redirectUri);
       oauthUrl.searchParams.append("state", state);
 
+      const groupId = process.env.ROBLOX_GROUP_ID || "15224068";
+      const groupLink = `https://www.roblox.com/communities/${groupId}/`;
+
       const embed = new EmbedBuilder()
         .setColor(0x00a86b)
         .setTitle("🎮 Roblox Verification")
@@ -84,6 +87,10 @@ module.exports = {
           "Click the button below to verify your Roblox account and gain access to the server.",
         )
         .addFields(
+          {
+            name: "Group required",
+            value: `Join the Roblox group before verifying: [Open group](${groupLink}) (ID: ${groupId})`,
+          },
           {
             name: "What happens?",
             value:
