@@ -14,9 +14,9 @@
     "verify:bot": "npm --prefix apps/bot run verify",
     "dev:api": "npm --prefix apps/api run dev",
     "start:api": "npm --prefix apps/api run start",
-    "dev:dashboard": "npm --prefix apps/dashboard run dev",
-    "build:dashboard": "npm --prefix apps/dashboard run build",
-    "start:dashboard": "npm --prefix apps/dashboard run start",
+    "dev:dashboard": "echo Dashboard disabled (code kept)",
+    "build:dashboard": "echo Dashboard disabled (code kept)",
+    "start:dashboard": "echo Dashboard disabled (code kept)",
     "start:worker": "npm --prefix apps/worker run start"
   },
   "engines": {
