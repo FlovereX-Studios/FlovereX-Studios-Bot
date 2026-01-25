@@ -34,11 +34,17 @@ export interface SessionPayload {
 }
 
 // Get session secret from environment directly to avoid config validation issues in dev
-const sessionSecret =
-  process.env.DASHBOARD_SESSION_SECRET ||
-  (process.env.NODE_ENV === "development"
-    ? "dev-secret-do-not-use-in-production"
-    : "");
+const sessionSecret = process.env.DASHBOARD_SESSION_SECRET || "";
+
+if (!sessionSecret) {
+  // eslint-disable-next-line no-console
+  console.error(
+    "DASHBOARD_SESSION_SECRET not configured. Session management will fail.",
+  );
+  if (process.env.NODE_ENV === "production") {
+    process.exit(1);
+  }
+}
 
 if (!sessionSecret && process.env.NODE_ENV !== "development") {
   // eslint-disable-next-line no-console

@@ -33,15 +33,9 @@ export async function middleware(request: NextRequest) {
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
   if (!sessionToken) {
-    console.log(
-      "[Middleware] No session cookie for protected route:",
-      pathname,
-    );
     // Redirect to login
     return NextResponse.redirect(new URL("/auth/login", request.url));
   }
-
-  console.log("[Middleware] Session found for protected route:", pathname);
 
   // Verify session is still valid by checking Discord API
   // This ensures removed admins lose access immediately
@@ -49,10 +43,8 @@ export async function middleware(request: NextRequest) {
     // For now, we'll just verify the token exists and is in the right format
     // Full Discord API verification would be done in a separate request
     // to avoid adding too much latency to middleware
-    console.log("[Middleware] Session token verified");
     return NextResponse.next();
   } catch (error) {
-    console.error("[Middleware] Session verification failed:", error);
     // Clear the invalid session cookie
     const response = NextResponse.redirect(new URL("/auth/login", request.url));
     response.cookies.delete(SESSION_COOKIE_NAME);
