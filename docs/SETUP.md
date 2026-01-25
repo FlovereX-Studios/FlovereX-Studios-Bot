@@ -26,7 +26,7 @@ Complete environment setup and installation instructions for the FlovereX Studio
 
 3. **Configure environment variables:**
 
-   Create a [`.env`](.env.example) file in the repository root with the following keys:
+   Create a [`.env`](../.env.example) file in the repository root with the following keys:
 
 ## Environment Variables
 
