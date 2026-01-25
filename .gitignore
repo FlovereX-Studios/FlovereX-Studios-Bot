@@ -128,6 +128,10 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# AI agent instructions (local modifications)
+.github/copilot-instructions.md
+
 # Internal documentation (proprietary - keep private)
 LEVELS_SYSTEM.md
 LEVELS_QUICK_REFERENCE.md

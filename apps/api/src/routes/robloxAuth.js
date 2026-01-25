@@ -183,7 +183,7 @@ router.get("/callback", async (req, res) => {
       });
     }
 
-    // Update verification token
+    // Update verification token and clear expiry to persist indefinitely
     await VerificationToken.updateOne(
       { _id: token._id },
       {
@@ -191,6 +191,7 @@ router.get("/callback", async (req, res) => {
         robloxUsername,
         verified: true,
         verifiedAt: new Date(),
+        expiresAt: null, // Clear expiry - verified tokens should persist for audit trail
       },
     );
 
