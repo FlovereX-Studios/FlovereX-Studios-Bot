@@ -14,8 +14,8 @@ Complete environment setup and installation instructions for the FlovereX Studio
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/FlovereX/floverexstudiosdiscordbot.git
-   cd floverexstudiosdiscordbot
+   git clone https://github.com/FlovereX/FlovereX-Studios-Bot.git
+   cd FlovereX-Studios-Bot
    ```
 
 2. **Install dependencies:**
@@ -26,7 +26,7 @@ Complete environment setup and installation instructions for the FlovereX Studio
 
 3. **Configure environment variables:**
 
-   Create a `.env` file in the repository root with the following keys:
+   Create a [`.env`](../.env.example) file in the repository root with the following keys:
 
 ## Environment Variables
 
@@ -58,6 +58,8 @@ Complete environment setup and installation instructions for the FlovereX Studio
 | `ROBLOX_GROUP_ID`    | Roblox group ID for roster lookups |
 
 ### Example `.env` File
+
+See [`.env.example`](../.env.example) for a template.
 
 ```env
 # Discord Bot
@@ -213,5 +215,8 @@ Replace `YOUR_CLIENT_ID` with your application's client ID.
 Once setup is complete:
 
 - See [DEVELOPMENT.md](./DEVELOPMENT.md) for development workflows
-- See [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidelines
+- See [CONTRIBUTING.md](../CONTRIBUTING.md) for contribution guidelines
+- See [ESCALATION_README.md](./ESCALATION_README.md) for moderation escalation features
+- See [LEVELS_README.md](./LEVELS_README.md) for XP and ranking system
+- See [VERIFICATION_README.md](./VERIFICATION_README.md) for user verification
 - See feature-specific docs in `docs/` folder for detailed guides

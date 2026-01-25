@@ -62,8 +62,8 @@ packages/
 
 ```bash
 # Clone and install
-git clone https://github.com/FlovereX/floverexstudiosdiscordbot.git
-cd floverexstudiosdiscordbot
+git clone https://github.com/FlovereX/FlovereX-Studios-Bot.git
+cd FlovereX-Studios-Bot
 npm install
 
 # Configure environment
@@ -124,6 +124,7 @@ npm run start:worker     # Automation/scheduling service
 
 - **[Setup Guide](docs/SETUP.md)** - Complete installation and configuration
 - **[Development Guide](docs/DEVELOPMENT.md)** - Development workflows and best practices
+- **[Environment Template](.env.example)** - Copy to `.env` and configure
 
 ### Feature Documentation
 
