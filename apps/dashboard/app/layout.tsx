@@ -14,29 +14,16 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { Sidebar } from "@/components/Sidebar";
-import { getSession } from "@/lib/session";
-import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "FlovereX Studios Control Center",
   description: "Moderation & live ops dashboard for FlovereX Studios.",
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const session = await getSession();
-  if (!session) redirect("/auth/login");
-
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="theme-dark">
-      <body className="dashboard-body">
-        <Sidebar session={session} />
-        <main className="ml-64">{children}</main>
-      </body>
+      <body className="dashboard-body">{children}</body>
     </html>
   );
 }
