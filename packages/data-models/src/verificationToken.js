@@ -26,13 +26,8 @@ const VerificationTokenSchema = new mongoose.Schema(
     rolesAssigned: { type: Boolean, default: false }, // Track if verified roles were assigned
     expiresAt: {
       type: Date,
-      default: () => new Date(Date.now() + 15 * 60 * 1000),
-      set: (value) => {
-        // If verified, don't set expiry (keep indefinitely for audit trail and alt detection)
-        // If unverified, keep the 15-minute expiry for security
-        return this.verified ? null : value;
-      },
-    }, // 15 min expiry for unverified tokens only
+      default: () => new Date(Date.now() + 15 * 60 * 1000), // 15 min expiry for unverified tokens
+    },
     createdAt: { type: Date, default: Date.now },
   },
   {

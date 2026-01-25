@@ -17,7 +17,8 @@
     "dev:dashboard": "echo Dashboard disabled (code kept)",
     "build:dashboard": "echo Dashboard disabled (code kept)",
     "start:dashboard": "echo Dashboard disabled (code kept)",
-    "start:worker": "npm --prefix apps/worker run start"
+    "start:worker": "npm --prefix apps/worker run start",
+    "fix:verification": "node scripts/fix-verified-tokens-expiry.js"
   },
   "engines": {
     "node": ">=20.11.0",
