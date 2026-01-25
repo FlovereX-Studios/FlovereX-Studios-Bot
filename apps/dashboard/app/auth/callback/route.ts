@@ -22,6 +22,7 @@ import {
   fetchUserGuilds,
   getAdminGuilds,
   canAccessDashboard,
+  getAccessibleGuilds,
 } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
@@ -49,10 +50,10 @@ export async function GET(request: NextRequest) {
 
     // Fetch user's guilds and check for admin permissions
     const guilds = await fetchUserGuilds(tokenResponse.access_token);
-    const adminGuilds = getAdminGuilds(guilds);
+    const adminGuilds = await getAccessibleGuilds(guilds);
 
-    // Check if user has access to dashboard (must be admin in at least one guild)
-    if (!canAccessDashboard(guilds)) {
+    // Check if user has access to dashboard (must be admin in at least one guild where bot is a member)
+    if (!adminGuilds || adminGuilds.length === 0) {
       return NextResponse.redirect(
         new URL("/auth/login?error=no_admin_access", request.url),
       );
