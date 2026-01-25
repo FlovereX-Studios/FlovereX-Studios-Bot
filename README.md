@@ -131,8 +131,6 @@ npm run start:worker     # Automation/scheduling service
 - [Escalation System](docs/ESCALATION_README.md) - Automated strike enforcement
 - [Levels System](docs/LEVELS_README.md) - XP and ranking features
 - [Verification Flow](docs/VERIFICATION_README.md) - User verification system
-- [Levels System](docs/LEVELS_README.md) - XP and ranking features
-- [Verification Flow](docs/VERIFICATION_README.md) - User verification system
 
 ## Security & Auditing
 
