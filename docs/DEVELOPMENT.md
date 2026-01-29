@@ -382,6 +382,6 @@ apps/bot/src/
 
 ## Next Steps
 
-- See [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidelines
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines
 - See [SETUP.md](./SETUP.md) for environment setup
 - See feature-specific docs (ESCALATION_README.md, LEVELS_README.md, etc.)
